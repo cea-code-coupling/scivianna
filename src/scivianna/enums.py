@@ -34,6 +34,10 @@ class VisualizationMode(Enum):
     NONE : int
         No coloring is applied; only mesh borders are displayed.
         Use this for geometry-only visualization.
+    FROM_COLOR : int
+        The interface sets the colors itself: ``cell_colors`` (and optionally
+        ``cell_edge_colors``) must be defined in the returned data object.
+        No colorbar is displayed.
     """
 
     FROM_VALUE = 0
@@ -44,6 +48,9 @@ class VisualizationMode(Enum):
 
     NONE = 2
     """Only mesh displayed, no coloring."""
+
+    FROM_COLOR = 3
+    """Colors set by the interface in the data object, no colorbar."""
 
 
 class GeometryType(Enum):

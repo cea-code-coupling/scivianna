@@ -55,6 +55,40 @@ def hash_string(s: str, seed: int = 42) -> int:
     data = f"{seed}:{s}".encode("utf-8")
     return int.from_bytes(hashlib.sha256(data).digest(), "big")
 
+def check_interface_colors(data: Data2D, offset: int = -20):
+    """Checks that the colors of a Data2D were set by the interface (``FROM_COLOR`` mode).
+
+    The cell colors are left untouched. If the edge colors are missing, they are
+    derived from the cell colors.
+
+    Parameters
+    ----------
+    data : Data2D
+        Geometry data, whose ``cell_colors`` must be defined by the interface
+    offset : int
+        Offset used to compute the edge colors if the interface did not provide them
+
+    Raises
+    ------
+    ValueError
+        The cell colors are not defined, or do not match the number of cells.
+    """
+    n_cells = len(data.cell_ids)
+    if data.cell_colors is None:
+        raise ValueError(
+            "Visualization mode FROM_COLOR requires the interface to define cell_colors in the data object."
+        )
+    cell_colors = np.asarray(data.cell_colors)
+    if len(cell_colors) != n_cells or (n_cells > 0 and (cell_colors.ndim != 2 or cell_colors.shape[1] != 4)):
+        raise ValueError(
+            f"Visualization mode FROM_COLOR: cell_colors must have shape ({n_cells}, 4), found {cell_colors.shape}."
+        )
+    data.cell_colors = cell_colors
+
+    if data.cell_edge_colors is None or len(data.cell_edge_colors) != n_cells:
+        data.cell_edge_colors = get_edges_colors(cell_colors, offset=offset)
+
+
 def set_colors_list(
     data: Data2D,
     slave: "ComputeSlave",
@@ -104,6 +138,11 @@ def set_colors_list(
         start_time = time.time()
 
     coloring_mode = slave.get_label_coloring_mode(coloring_label)
+
+    if coloring_mode == VisualizationMode.FROM_COLOR:
+        # The interface is in charge of the colors: only check they are defined, no colorbar.
+        check_interface_colors(data, offset=offset)
+        return None, None
 
     cell_values = data.cell_values
 
@@ -258,8 +297,8 @@ def set_graph_colors_list(
     coloring_mode : VisualizationMode
         How the cell values map onto colors, as in :func:`set_colors_list`.
         ``FROM_STRING`` assigns a random color to each distinct string value;
-        ``FROM_VALUE`` (the default) maps numeric values through the colormap.
-        Any other mode raises ``NotImplementedError``.
+        ``FROM_VALUE`` (the default) maps numeric values through the colormap;
+        ``FROM_COLOR`` only checks the colors set by the interface.
     color_scale : {"linear", "log"}
         How the values are mapped onto the colormap (``FROM_VALUE`` only).
     center_colormap_on_zero : bool
@@ -279,14 +318,20 @@ def set_graph_colors_list(
     -------
     Tuple[Optional[float], Optional[float]]
         The global (vmin, vmax) used for normalization, or (None, None) if no
-        finite value was found (or in ``FROM_STRING`` mode).
+        finite value was found (or in ``FROM_STRING``/``FROM_COLOR`` mode).
 
     Raises
     ------
     NotImplementedError
-        If ``coloring_mode`` is neither ``FROM_VALUE`` nor ``FROM_STRING``.
+        If ``coloring_mode`` is not one of FROM_VALUE, FROM_STRING, FROM_COLOR or NONE.
     """
     assert color_scale in ("linear", "log"), f"color_scale must be 'linear' or 'log', found {color_scale!r}"
+
+    if coloring_mode == VisualizationMode.FROM_COLOR:
+        # The interface is in charge of the colors: only check they are defined, no colorbar.
+        for data in graph.datas.values():
+            check_interface_colors(data, offset=offset)
+        return None, None
 
     if coloring_mode == VisualizationMode.FROM_STRING:
         # A random color is given for each string value, as in set_colors_list.
@@ -601,7 +646,7 @@ If a color bar is used, you can decide to center it on zero.
                         self.max_value.value = vmax
                     self._restoring = False
                 else:
-                    # FROM_STRING has no numeric range to display.
+                    # FROM_STRING/FROM_COLOR have no numeric range to display.
                     self.panel.plotter.update_colorbar(False, (None, None))
                 return
             else:
