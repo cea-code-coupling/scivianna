@@ -224,6 +224,11 @@ class Data2D(DataContainer):
                 self.u_values, self.v_values, self.grid, self.simplify
             )
 
+            # Keep the current cells order (e.g. set by the PolygonSorter): the polygons
+            # of a cell are placed where the cell was, in their geometric order.
+            cell_rank = {cell_id: i for i, cell_id in enumerate(np.asarray(self.cell_ids).tolist())}
+            self.polygons.sort(key=lambda p: cell_rank.get(p.cell_id, len(cell_rank)))
+
             # The polygons count will become different than the number of cell values, so we update and change the data_type
             id_to_value = dict(zip(self.cell_ids, self.cell_values))
             id_to_color = dict(zip(self.cell_ids, self.cell_colors))

@@ -446,8 +446,8 @@ class Panel2D(VisualizationPanel):
             self.polygon_sorter.sort_from_value(computed_data)
             self.update_polygons = True
         else:
-            self.polygon_sorter.sort_list(computed_data)
-            self.update_polygons = False
+            # sort_list recomputes the order if the cells differ from the previous frame
+            self.update_polygons = self.polygon_sorter.sort_list(computed_data)
 
         return computed_data
 
