@@ -7,13 +7,13 @@ structure is fixed, so a new frame only changes the cell values (the returned
 """
 
 from pathlib import Path
-from typing import Any, Dict, List, Tuple, Union
+from typing import Any, Dict, List, Tuple, Union, Optional
 
 import multiprocessing as mp
 import pickle
 
 from scivianna.data.data_graph import DataGraph
-from scivianna.enums import VisualizationMode
+from scivianna.enums import VisualizationMode, PanelType
 from scivianna.interface.generic_interface import GraphInterface
 from scivianna.interface import register_interface
 
@@ -44,8 +44,13 @@ class HeatNetworkInterface(GraphInterface):
             Ignored
         """
 
-    def get_labels(self) -> List[str]:
+    def get_labels(self, panel_type: Optional[PanelType] = None) -> List[str]:
         """Returns a list of fields names displayable with this interface
+
+        Parameters
+        ----------
+        panel_type : Optional[PanelType]
+            Kind of panel requesting the labels, None for an API call.
 
         Returns
         -------

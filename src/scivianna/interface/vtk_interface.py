@@ -78,7 +78,7 @@ from scivianna.constants import (
     MESH,
 )
 from scivianna.data.data2d import Data2D
-from scivianna.enums import GeometryType, VisualizationMode
+from scivianna.enums import GeometryType, VisualizationMode, PanelType
 from scivianna.plotter_2d.generic_plotter import Plotter2D
 from scivianna.plotter_3d.generic_plotter import Plotter3D
 from scivianna.utils.polygonize_tools import PolygonCoords, PolygonElement
@@ -821,9 +821,14 @@ class VTKInterface(Geometry2DPolygon, Geometry3D):
             f"Field '{value_label}' not found. Available fields: {available_fields}"
         )
 
-    def get_labels(self) -> List[str]:
+    def get_labels(self, panel_type: Optional[PanelType] = None) -> List[str]:
         """
         Get list of displayable field names.
+
+        Parameters
+        ----------
+        panel_type : Optional[PanelType]
+            Kind of panel requesting the labels, None for an API call.
 
         Returns
         -------
@@ -844,7 +849,7 @@ class VTKInterface(Geometry2DPolygon, Geometry3D):
         # Add fields from results
         for result in self.results.values():
             if hasattr(result, "get_labels"):
-                labels.extend(result.get_labels())
+                labels.extend(result.get_labels(panel_type=panel_type))
 
         logger.debug("Available fields: %s", labels)
         return labels

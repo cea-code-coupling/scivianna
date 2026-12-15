@@ -51,7 +51,7 @@ slightly between MEDCoupling releases; adjust as needed for your install.
 
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, List, Tuple, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Tuple, Union, Optional
 
 import multiprocessing as mp
 
@@ -62,7 +62,7 @@ import shapely
 import shapely.coords
 
 from scivianna.data.data2d import Data2D
-from scivianna.enums import GeometryType, VisualizationMode
+from scivianna.enums import GeometryType, VisualizationMode, PanelType
 from scivianna.interface.generic_interface import Geometry2DPolygon, Geometry3D
 from scivianna.logging_config import get_logger
 
@@ -177,8 +177,13 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
                 "Expected one of 'base_polygons', 'z_coords' or 'extrusion_vector'."
             )
 
-    def get_labels(self) -> List[str]:
+    def get_labels(self, panel_type: Optional[PanelType] = None) -> List[str]:
         """Returns a list of fields names displayable with this interface.
+
+        Parameters
+        ----------
+        panel_type : Optional[PanelType]
+            Kind of panel requesting the labels, None for an API call.
 
         Returns
         -------

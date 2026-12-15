@@ -22,7 +22,7 @@ Provides core functionality for all interfaces:
 | Function | Description |
 |----------|-------------|
 | `read_file(file_path, file_label)` | Reads input files to extract data |
-| `get_labels()` | Returns list of available fields/results |
+| `get_labels(panel_type)` | Returns list of available fields/results; `panel_type` (`PanelType` or `None`) tells which kind of panel asks, so one interface can serve different fields to 1D/2D/3D/graph/dataframe panels |
 | `get_label_coloring_mode(label)` | Returns whether a field is colored by string or float values |
 | `get_file_input_list()` | Returns list of loaded files with descriptions |
 | `serialize(obj, key)` | Serializes objects for multiprocessing queue transmission |
@@ -134,6 +134,7 @@ Reads structured CSV data:
 Custom interfaces can be easily created, the scivianna.interface.generic_interface file defines what functions need to be provided for a new interface.
 
 ```python
+from scivianna.enums import PanelType
 from scivianna.interface.generic_interface import GenericInterface, Geometry2D
 
 class MyCustomInterface(GenericInterface, Geometry2D):
@@ -141,8 +142,10 @@ class MyCustomInterface(GenericInterface, Geometry2D):
         # Implement file reading logic
         pass
     
-    def get_labels(self):
-        # Return available field names
+    def get_labels(self, panel_type=None):
+        # Return available field names, possibly depending on the requesting panel
+        if panel_type == PanelType.PLOT_1D:
+            return ["time_series"]
         return ["field1", "field2"]
     
     def get_geometry_2d(self, field_name):

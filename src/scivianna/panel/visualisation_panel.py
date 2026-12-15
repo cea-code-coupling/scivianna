@@ -6,7 +6,7 @@ defining the common interface and lifecycle methods.
 """
 
 from pathlib import Path
-from typing import Callable, Dict, List, Tuple, Type, Union
+from typing import Callable, Dict, List, Optional, Tuple, Type, Union
 
 import panel as pn
 import panel_material_ui as pmui
@@ -14,7 +14,7 @@ import panel_material_ui as pmui
 import scivianna
 from scivianna.component.overlay_component import Overlay
 from scivianna.data.data_container import DataContainer
-from scivianna.enums import UpdateEvent
+from scivianna.enums import PanelType, UpdateEvent
 from scivianna.extension.extension import Extension
 from scivianna.utils import shared_models
 from scivianna.interface.generic_interface import Geometry2D
@@ -57,6 +57,9 @@ class VisualizationPanel(pn.viewable.Viewer):
     """
     sync_field: bool = False
     """ The panel updates its field if another panel did
+    """
+    panel_type: Optional[PanelType] = None
+    """ Kind of panel, given to the interface when requesting the labels
     """
 
     def __init__(

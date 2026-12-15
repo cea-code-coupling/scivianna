@@ -2,7 +2,7 @@
 
 import multiprocessing as mp
 from pathlib import Path
-from typing import Any, Dict, List, Tuple, Union
+from typing import Any, Dict, List, Tuple, Union, Optional
 
 import geopandas as gp
 import numpy as np
@@ -10,7 +10,7 @@ import shapely
 
 from scivianna.constants import CSV, GEOMETRY, MATERIAL, MESH
 from scivianna.data.data2d import Data2D
-from scivianna.enums import GeometryType, UpdateEvent, VisualizationMode
+from scivianna.enums import GeometryType, UpdateEvent, VisualizationMode, PanelType
 from scivianna.interface import csv_result, register_interface
 from scivianna.interface.generic_interface import GenericInterface, Geometry2DPolygon
 from scivianna.layout.split import SplitDirection, SplitItem, SplitLayout
@@ -308,10 +308,13 @@ class EuropeGridInterface(Geometry2DPolygon):
             f"The field {value_label} is not implemented, fields available : {self.get_labels()}"
         )
 
-    def get_labels(
-        self,
-    ) -> List[str]:
+    def get_labels(self, panel_type: Optional[PanelType] = None) -> List[str]:
         """Returns a list of fields names displayable with this interface
+
+        Parameters
+        ----------
+        panel_type : Optional[PanelType]
+            Kind of panel requesting the labels, None for an API call.
 
         Returns
         -------
@@ -321,7 +324,7 @@ class EuropeGridInterface(Geometry2DPolygon):
         labels = [MATERIAL, MESH, "Europe"]
 
         for res in self.results.values():
-            labels += res.get_labels()
+            labels += res.get_labels(panel_type=panel_type)
 
         return labels
 

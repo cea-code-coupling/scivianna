@@ -48,7 +48,7 @@ The color map extension lets you decide which field is being displayed on the ce
 If a color bar is used, you can decide to center it on zero.
 """
 
-        fields_list = self.slave.get_labels()
+        fields_list = self.slave.get_labels(self.panel.panel_type)
         self.field_color_selector = pmui.MultiChoice(
             label="Displayed plot", options=fields_list, value=[fields_list[0]], width=280
         )
@@ -90,7 +90,7 @@ If a color bar is used, you can decide to center it on zero.
             Key associated to the loaded file
         """
         self.field_color_selector.options = list(
-            set(self.field_color_selector.options + self.slave.get_labels())
+            set(self.field_color_selector.options + self.slave.get_labels(self.panel.panel_type))
         )
 
     def make_gui(
@@ -151,9 +151,9 @@ If a color bar is used, you can decide to center it on zero.
 
     def on_coupling_update(self):
         """Function called at the end of a coupling time step"""
-        labels = self.slave.get_labels()
+        labels = self.slave.get_labels(self.panel.panel_type)
         if set(labels) != set(self.field_color_selector.options):
-            self.field_color_selector.options = list(self.slave.get_labels())
+            self.field_color_selector.options = list(self.slave.get_labels(self.panel.panel_type))
 
     def on_field_change(self, field_name: str):
         """Function called when the user requests a displayed field change

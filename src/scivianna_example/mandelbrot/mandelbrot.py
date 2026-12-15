@@ -2,7 +2,7 @@
 
 import multiprocessing as mp
 from pathlib import Path
-from typing import Any, Dict, List, Tuple, Union
+from typing import Any, Dict, List, Tuple, Union, Optional
 
 import numpy as np
 import panel as pn
@@ -10,7 +10,7 @@ import panel_material_ui as pmui
 
 from scivianna.constants import MATERIAL, MESH
 from scivianna.data.data2d import Data2D
-from scivianna.enums import GeometryType, UpdateEvent, VisualizationMode
+from scivianna.enums import GeometryType, UpdateEvent, VisualizationMode, PanelType
 from scivianna.extension.extension import Extension
 from scivianna.interface import register_interface
 from scivianna.interface.generic_interface import Geometry2DGrid
@@ -321,10 +321,13 @@ class MandelBrotInterface(Geometry2DGrid):
             f"The field {value_label} is not implemented, fields available : {self.get_labels()}"
         )
 
-    def get_labels(
-        self,
-    ) -> List[str]:
+    def get_labels(self, panel_type: Optional[PanelType] = None) -> List[str]:
         """Returns a list of fields names displayable with this interface
+
+        Parameters
+        ----------
+        panel_type : Optional[PanelType]
+            Kind of panel requesting the labels, None for an API call.
 
         Returns
         -------

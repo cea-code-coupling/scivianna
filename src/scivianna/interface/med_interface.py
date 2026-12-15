@@ -11,7 +11,7 @@ import os
 import pickle
 import sys
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, List, Tuple, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Tuple, Union, Optional
 
 import numpy as np
 import panel as pn
@@ -28,7 +28,7 @@ import scivianna
 from scivianna.constants import CSV, DEFAULT_ORIGIN, GEOMETRY, MESH
 from scivianna.data.data2d import Data2D
 from scivianna.data.data3d import Data3D
-from scivianna.enums import GeometryType, VisualizationMode
+from scivianna.enums import GeometryType, VisualizationMode, PanelType
 from scivianna.extension.extension import Extension
 from scivianna.icon import get_icon
 from scivianna.interface.generic_interface import CouplingInterface, Geometry2DPolygon, Geometry3D
@@ -804,10 +804,13 @@ class MEDInterface(Geometry2DPolygon, Geometry3D, CouplingInterface):
         self.data[caller] = Data2D.from_polygon_list(polygons)
         return self.data[caller], True
 
-    def get_labels(
-        self,
-    ) -> List[str]:
+    def get_labels(self, panel_type: Optional[PanelType] = None) -> List[str]:
         """Returns a list of fields names displayable with this interface
+
+        Parameters
+        ----------
+        panel_type : Optional[PanelType]
+            Kind of panel requesting the labels, None for an API call.
 
         Returns
         -------

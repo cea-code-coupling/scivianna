@@ -60,7 +60,7 @@ import scivianna
 from scivianna.constants import GEOMETRY, MATERIAL, MESH
 from scivianna.data.data2d import Data2D
 from scivianna.data.data3d import Data3D
-from scivianna.enums import GeometryType, VisualizationMode
+from scivianna.enums import GeometryType, VisualizationMode, PanelType
 from scivianna.interface.generic_interface import Geometry2DPolygon, Geometry3D
 from scivianna.logging_config import get_logger
 from scivianna.utils.polygonize_tools import PolygonCoords, PolygonElement
@@ -402,7 +402,7 @@ class GmshInterface(Geometry2DPolygon, Geometry3D):
     # ------------------------------------------------------------------ #
     #                              Labels                                #
     # ------------------------------------------------------------------ #
-    def get_labels(self) -> List[str]:
+    def get_labels(self, panel_type: Optional[PanelType] = None) -> List[str]:
         """Returns the displayable fields."""
         labels = [MESH, MATERIAL, ENTITY]
         if self.mesh is not None and SIZE in self.mesh.cell_data:

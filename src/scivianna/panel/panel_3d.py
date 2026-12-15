@@ -15,7 +15,7 @@ import param
 import scivianna.utils
 from scivianna.constants import DEFAULT_ORIGIN, MESH, X, Y
 from scivianna.data.data3d import Data3D
-from scivianna.enums import VisualizationMode
+from scivianna.enums import VisualizationMode, PanelType
 from scivianna.extension.extension import Extension
 from scivianna.extension.field_selector import FieldSelector
 from scivianna.extension.file_loader import FileLoader
@@ -39,6 +39,9 @@ default_extensions = [FileLoader, FieldSelector, Slice3D]
 
 class Panel3D(VisualizationPanel):
     """3D Visualisation panel associated to a code."""
+
+    panel_type: PanelType = PanelType.PLOT_3D
+    """Kind of panel, given to the interface when requesting the labels"""
 
     plotter: Plotter3D
     """ 3D plotter displaying and updating the figure
@@ -364,9 +367,9 @@ class Panel3D(VisualizationPanel):
             If the requested field is not available on the slave
         """
         if self.displayed_field != field_name:
-            if field_name not in self.slave.get_labels():
+            if field_name not in self.slave.get_labels(self.panel_type):
                 raise ValueError(
-                    f"Requested field {field_name} : field unavailable, available values : {self.slave.get_labels()}."
+                    f"Requested field {field_name} : field unavailable, available values : {self.slave.get_labels(self.panel_type)}."
                 )
 
             self.displayed_field = field_name

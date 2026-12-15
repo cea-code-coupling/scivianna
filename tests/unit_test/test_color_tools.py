@@ -1,7 +1,7 @@
 """Unit tests for scivianna.utils.color_tools (interpolation and color lists)."""
 
 import multiprocessing as mp
-from typing import Any, Dict, List, Tuple, Union
+from typing import Any, Dict, List, Tuple, Union, Optional
 
 from matplotlib import pyplot as plt
 import numpy as np
@@ -9,7 +9,7 @@ import pytest
 
 from scivianna.constants import MESH
 from scivianna.data.data2d import Data2D
-from scivianna.enums import VisualizationMode
+from scivianna.enums import VisualizationMode, PanelType
 from scivianna.extension.field_selector import set_colors_list
 from scivianna.interface.generic_interface import Geometry2DPolygon
 from scivianna.plotter_2d.api import plot_frame_in_axes
@@ -94,10 +94,13 @@ class ColorTestInterface(Geometry2DPolygon):
             True,
         )
 
-    def get_labels(
-        self,
-    ) -> List[str]:
+    def get_labels(self, panel_type: Optional[PanelType] = None) -> List[str]:
         """Returns a list of fields names displayable with this interface
+
+        Parameters
+        ----------
+        panel_type : Optional[PanelType]
+            Kind of panel requesting the labels, None for an API call.
 
         Returns
         -------

@@ -23,7 +23,7 @@ import panel as pn
 import param
 
 from scivianna.data.data_graph import DataGraph
-from scivianna.enums import UpdateEvent, VisualizationMode
+from scivianna.enums import UpdateEvent, VisualizationMode, PanelType
 from scivianna.extension.extension import Extension
 from scivianna.interface.generic_interface import GraphInterface
 from scivianna.logging_config import get_logger
@@ -65,6 +65,9 @@ default_extensions_bokeh = [FileLoader, FieldSelector, Graph, AIAssistant]
 
 class PanelGraph(VisualizationPanel):
     """Graph visualisation panel associated to a code."""
+
+    panel_type: PanelType = PanelType.GRAPH
+    """Kind of panel, given to the interface when requesting the labels"""
 
     plotter: PlotterGraph
     """ Graph plotter displaying and updating the graph
@@ -148,7 +151,7 @@ class PanelGraph(VisualizationPanel):
         #   First plot
         #
         if displayed_field is None:
-            labels = self.slave.get_labels()
+            labels = self.slave.get_labels(self.panel_type)
             displayed_field = labels[0] if labels else ""
         self.displayed_field = displayed_field
         for extension in self.extensions:
@@ -491,9 +494,9 @@ class PanelGraph(VisualizationPanel):
             If the requested field is not available on the slave
         """
         if self.displayed_field != field_name:
-            if field_name not in self.slave.get_labels():
+            if field_name not in self.slave.get_labels(self.panel_type):
                 raise ValueError(
-                    f"Requested field {field_name} : field unavailable, available values : {self.slave.get_labels()}."
+                    f"Requested field {field_name} : field unavailable, available values : {self.slave.get_labels(self.panel_type)}."
                 )
 
             self.displayed_field = field_name
