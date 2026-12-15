@@ -91,6 +91,9 @@ class Panel3D(VisualizationPanel):
         self.field_change_callback: Callable = None
         """Function to call when the field is changed"""
 
+        self.current_data: Data3D = None
+        """Displayed data, set before any recompute can be triggered during init"""
+
         self.plotter = Plotter3D()
 
         super().__init__(slave, name, extensions.copy(), extension_jsons)
@@ -145,9 +148,14 @@ class Panel3D(VisualizationPanel):
 
         # Update data visualization if needed
         if self._pending_updates.get("data"):
-            self.current_data = self._pending_updates["data"]
-            if self.update_polygons:
-                self.plotter.plot(self.current_data)
+            new_data = self._pending_updates["data"]
+            geometry_changed = self.update_polygons or (
+                self.current_data is None
+                or len(self.current_data.cell_ids) != len(new_data.cell_ids)
+            )
+            self.current_data = new_data
+            if geometry_changed:
+                self.plotter.plot(self.current_data)        # update_polydata: full rebuild
             else:
                 self.plotter.update_plot(self.current_data)
 
@@ -349,27 +357,30 @@ class Panel3D(VisualizationPanel):
         ----------
         field_name : str
             New field to display
+
+        Raises
+        ------
+        ValueError
+            If the requested field is not available on the slave
         """
         if self.displayed_field != field_name:
-            self.displayed_field = field_name
-
             if field_name not in self.slave.get_labels():
-                logger.warning(
-                    f"\n\nRequested field {field_name} : field unavailable, available values : {self.slave.get_labels()}.\n\n"
+                raise ValueError(
+                    f"Requested field {field_name} : field unavailable, available values : {self.slave.get_labels()}."
                 )
 
-            else:
+            self.displayed_field = field_name
 
-                for extension in self.extensions:
-                    extension.on_field_change(field_name)
+            for extension in self.extensions:
+                extension.on_field_change(field_name)
 
-                if pn.state.curdoc is not None:
-                    pn.state.curdoc.add_next_tick_callback(self.recompute)
-                elif scivianna.utils._testing:
-                    self.recompute()
+            if pn.state.curdoc is not None:
+                pn.state.curdoc.add_next_tick_callback(self.recompute)
+            elif scivianna.utils._testing:
+                self.recompute()
 
-                if self.field_change_callback is not None:
-                    self.field_change_callback(field_name)
+            if self.field_change_callback is not None:
+                self.field_change_callback(field_name)
 
     def set_colormap(self, colormap: str):
         """Sets the current color map

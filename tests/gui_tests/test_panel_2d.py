@@ -493,24 +493,15 @@ def test_update_polygons_attribute(panel_fixture):
 
 
 @pytest.mark.default
-def test_unavailable_field_warning(panel_fixture):
-    """Test that requesting an unavailable field shows a warning."""
+def test_unavailable_field_raises(panel_fixture):
+    """Test that requesting an unavailable field raises and leaves the displayed field unchanged."""
     panel, extensions, cleanup = panel_fixture
-    slave = panel.slave
 
     try:
-        # Requesting an unavailable field should trigger a warning
-        import warnings
-        with warnings.catch_warnings(record=True) as w:
-            warnings.simplefilter("always")
+        previous_field = panel.displayed_field
+        with pytest.raises(ValueError, match="NONEXISTENT_FIELD"):
             panel.set_field("NONEXISTENT_FIELD")
-
-            # Check that a warning was issued
-            warning_found = any("NONEXISTENT_FIELD" in str(warning.message) for warning in w)
-            # The warning may be issued via logging.warning, so we also check the displayed_field
-            # It should remain as the previous valid field or stay unchanged
-    except Exception as e:
-        raise e
+        assert panel.displayed_field == previous_field
     finally:
         cleanup()
 

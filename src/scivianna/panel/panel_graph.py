@@ -484,25 +484,30 @@ class PanelGraph(VisualizationPanel):
         ----------
         field_name : str
             New field to display
+
+        Raises
+        ------
+        ValueError
+            If the requested field is not available on the slave
         """
         if self.displayed_field != field_name:
+            if field_name not in self.slave.get_labels():
+                raise ValueError(
+                    f"Requested field {field_name} : field unavailable, available values : {self.slave.get_labels()}."
+                )
+
             self.displayed_field = field_name
 
-            if field_name not in self.slave.get_labels():
-                logger.warning(
-                    f"\n\nRequested field {field_name} : field unavailable, available values : {self.slave.get_labels()}.\n\n"
-                )
+            for extension in self.extensions:
+                extension.on_field_change(field_name)
+
+            if pn.state.curdoc is not None:
+                pn.state.curdoc.add_next_tick_callback(self.recompute)
             else:
-                for extension in self.extensions:
-                    extension.on_field_change(field_name)
+                self.recompute()
 
-                if pn.state.curdoc is not None:
-                    pn.state.curdoc.add_next_tick_callback(self.recompute)
-                else:
-                    self.recompute()
-
-                if self.field_change_callback is not None:
-                    self.field_change_callback(field_name)
+            if self.field_change_callback is not None:
+                self.field_change_callback(field_name)
 
     #
     # #
