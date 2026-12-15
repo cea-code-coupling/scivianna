@@ -91,6 +91,9 @@ class Panel3D(VisualizationPanel):
         self.field_change_callback: Callable = None
         """Function to call when the field is changed"""
 
+        self.current_data: Data3D = None
+        """Displayed data, set before any recompute can be triggered during init"""
+
         self.plotter = Plotter3D()
 
         super().__init__(slave, name, extensions.copy(), extension_jsons)
