@@ -17,7 +17,7 @@ import param
 import scivianna.utils
 from scivianna.constants import DEFAULT_ORIGIN, DEFAULT_SIZE, MESH, X, Y, Z
 from scivianna.data.data2d import Data2D
-from scivianna.enums import UpdateEvent, VisualizationMode
+from scivianna.enums import UpdateEvent, VisualizationMode, PanelType
 from scivianna.extension.ai_assistant import AIAssistant
 from scivianna.extension.axes import Axes
 from scivianna.extension.extension import Extension
@@ -67,6 +67,9 @@ default_extensions_vtk = [FileLoader, FieldSelector, Slice3D, Axes, AIAssistant]
 
 class Panel2D(VisualizationPanel):
     """2D Visualisation panel associated to a code."""
+
+    panel_type: PanelType = PanelType.PLOT_2D
+    """Kind of panel, given to the interface when requesting the labels"""
 
     plotter: Plotter2D
     """ 2D plotter displaying and updating the figure
@@ -728,9 +731,9 @@ class Panel2D(VisualizationPanel):
             If the requested field is not available on the slave
         """
         if self.displayed_field != field_name:
-            if field_name not in self.slave.get_labels():
+            if field_name not in self.slave.get_labels(self.panel_type):
                 raise ValueError(
-                    f"Requested field {field_name} : field unavailable, available values : {self.slave.get_labels()}."
+                    f"Requested field {field_name} : field unavailable, available values : {self.slave.get_labels(self.panel_type)}."
                 )
 
             self.displayed_field = field_name

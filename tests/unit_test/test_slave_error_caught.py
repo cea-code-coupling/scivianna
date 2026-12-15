@@ -1,11 +1,12 @@
 """Unit tests that the slave catches and reports worker errors."""
 
-from typing import Any, Dict, List, Tuple, Union
+from typing import Any, Dict, List, Tuple, Union, Optional
 
 import pytest
 
 from scivianna.interface.generic_interface import ValueAtLocation
 from scivianna.slave import ComputeSlave
+from scivianna.enums import PanelType
 
 
 class ThrowingErrorInterface(ValueAtLocation):
@@ -76,8 +77,13 @@ class ThrowingErrorInterface(ValueAtLocation):
         """
         raise NotImplementedError("Testing NotImplementedError")
 
-    def get_labels(self) -> List[str]:
+    def get_labels(self, panel_type: Optional[PanelType] = None) -> List[str]:
         """Returns the fields names providable.
+
+        Parameters
+        ----------
+        panel_type : Optional[PanelType]
+            Kind of panel requesting the labels, None for an API call.
 
         Returns
         -------

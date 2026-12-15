@@ -36,7 +36,7 @@ import queue
 import traceback
 from pathlib import Path
 from threading import Lock
-from typing import TYPE_CHECKING, Any, Dict, List, Tuple, Type, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Type, Union
 
 import dill
 import numpy as np
@@ -50,7 +50,7 @@ from scivianna.constants import (
 )
 from scivianna.data.data2d import Data2D
 from scivianna.data.data3d import Data3D
-from scivianna.enums import GeometryType, VisualizationMode
+from scivianna.enums import GeometryType, PanelType, VisualizationMode
 from scivianna.interface.generic_interface import (
     CouplingInterface,
     DataFrameInterface,
@@ -181,7 +181,7 @@ def worker(
                 q_returns.put("OK")
 
             elif task == SlaveCommand.GET_LABELS:
-                labels = interface.get_labels()
+                labels = interface.get_labels(panel_type=data)
                 q_returns.put(labels)
 
             elif task == SlaveCommand.GET_LABEL_COLORING_MODE:
@@ -645,15 +645,22 @@ See https://docs.python.org/3/library/__main__.html for more information.
 
     def get_labels(
         self,
+        panel_type: Optional[PanelType] = None,
     ) -> List[str]:
         """Get from the interface the list of displayable labels (fields list)
+
+        Parameters
+        ----------
+        panel_type : Optional[PanelType]
+            Kind of panel requesting the labels, None if the request does not
+            come from a panel (API call).
 
         Returns
         -------
         List[str]
             List of labels
         """
-        return self.__get_function([SlaveCommand.GET_LABELS, None])
+        return self.__get_function([SlaveCommand.GET_LABELS, panel_type])
 
     def get_label_coloring_mode(self, field_name: str) -> VisualizationMode:
         """Returns the coloring mode of the plot

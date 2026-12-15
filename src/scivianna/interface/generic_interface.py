@@ -6,13 +6,13 @@ specializations) that every concrete code adapter must implement.
 
 import multiprocessing as mp
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, List, Tuple, Union
+from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Union
 
 import pandas as pd
 
 from scivianna.data.data2d import Data2D
 from scivianna.data.data3d import Data3D
-from scivianna.enums import DataType, GeometryType, VisualizationMode
+from scivianna.enums import DataType, GeometryType, PanelType, VisualizationMode
 
 #   TYPE_CHECKING : Allows fake import of modules pylance work without importing them
 if TYPE_CHECKING:
@@ -45,8 +45,18 @@ class GenericInterface:
         """
         raise NotImplementedError(f"Function read_file not implemented for class {self.__class__.__name__}")
 
-    def get_labels(self) -> List[str]:
+    def get_labels(self, panel_type: Optional[PanelType] = None) -> List[str]:
         """Returns a list of fields names displayable with this interface
+
+        As an interface can be shared by several panels of different kinds, the
+        kind of the requesting panel is provided so that the returned list can
+        depend on it (e.g. time series for a 1D panel, spatial fields for a 2D panel).
+
+        Parameters
+        ----------
+        panel_type : Optional[PanelType]
+            Kind of panel requesting the labels, None if the request does not
+            come from a panel (API call).
 
         Returns
         -------

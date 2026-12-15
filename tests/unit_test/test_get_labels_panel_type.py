@@ -1,0 +1,43 @@
+"""Unit tests that the requesting panel type reaches ``get_labels`` through the slave."""
+
+from typing import List, Optional
+
+import pytest
+
+from scivianna.enums import PanelType
+from scivianna.interface.generic_interface import GenericInterface
+from scivianna.slave import ComputeSlave
+
+
+class PanelTypeSwitchInterface(GenericInterface):
+    """Interface returning different labels depending on the requesting panel."""
+
+    def get_labels(self, panel_type: Optional[PanelType] = None) -> List[str]:
+        """Returns the labels associated to the requesting panel type.
+
+        Parameters
+        ----------
+        panel_type : Optional[PanelType]
+            Kind of panel requesting the labels, None for an API call.
+
+        Returns
+        -------
+        List[str]
+            Fields names
+        """
+        if panel_type is None:
+            return ["API"]
+        return [panel_type.name]
+
+
+@pytest.mark.default
+def test_get_labels_panel_type_forwarded():
+    """The panel type given to the slave is forwarded to the interface."""
+    slave = ComputeSlave(PanelTypeSwitchInterface)
+    try:
+        assert slave.get_labels() == ["API"]
+        for panel_type in PanelType:
+            assert slave.get_labels(panel_type) == [panel_type.name]
+    finally:
+        slave.terminate()
+

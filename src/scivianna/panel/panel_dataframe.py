@@ -5,6 +5,7 @@ from typing import Callable, Dict, List, Tuple, Type, Union, Optional
 import pandas as pd
 import panel as pn
 
+from scivianna.enums import PanelType
 from scivianna.extension.extension import Extension
 from scivianna.extension.file_loader import FileLoader
 from scivianna.panel.visualisation_panel import VisualizationPanel
@@ -16,6 +17,9 @@ default_extensions = [FileLoader]
 
 class PanelDataFrame(VisualizationPanel):
     """DataFrame visualisation panel associated to a DataFrameInterface code."""
+
+    panel_type: PanelType = PanelType.DATAFRAME
+    """Kind of panel, given to the interface when requesting the labels"""
 
     cell_id: Optional[Union[int, str]] = None
     """Cell identifier passed to get_dataframe"""

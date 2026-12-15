@@ -456,7 +456,7 @@ The color map extension lets you decide which field is being displayed on the ce
 If a color bar is used, you can decide to center it on zero.
 """
 
-        fields_list = self.slave.get_labels()
+        fields_list = self.slave.get_labels(self.panel.panel_type)
         self.field_color_selector = pmui.Select(
             label="Color field",
             options=fields_list,
@@ -608,7 +608,7 @@ If a color bar is used, you can decide to center it on zero.
         file_key : str
             Key associated to the loaded file
         """
-        self.field_color_selector.options = list(self.slave.get_labels())
+        self.field_color_selector.options = list(self.slave.get_labels(self.panel.panel_type))
         self.field_color_selector.value = self.field_color_selector.options[0]
 
     def on_updated_data(self, data: Union[Data2D, "DataGraph"]):
@@ -801,6 +801,6 @@ If a color bar is used, you can decide to center it on zero.
 
     def on_coupling_update(self):
         """Function called at the end of a coupling time step"""
-        labels = self.slave.get_labels()
+        labels = self.slave.get_labels(self.panel.panel_type)
         if set(labels) != set(self.field_color_selector.options):
-            self.field_color_selector.options = list(self.slave.get_labels())
+            self.field_color_selector.options = list(self.slave.get_labels(self.panel.panel_type))

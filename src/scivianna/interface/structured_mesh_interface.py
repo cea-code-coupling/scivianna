@@ -4,13 +4,13 @@ import multiprocessing as mp
 import os
 import pickle
 from pathlib import Path
-from typing import Any, Dict, List, Tuple, Union
+from typing import Any, Dict, List, Tuple, Union, Optional
 
 import numpy as np
 
 from scivianna.constants import GEOMETRY, MESH
 from scivianna.data.data2d import Data2D
-from scivianna.enums import GeometryType, VisualizationMode
+from scivianna.enums import GeometryType, VisualizationMode, PanelType
 from scivianna.interface.generic_interface import Geometry2DPolygon
 from scivianna.utils.polygonize_tools import PolygonElement
 from scivianna.utils.structured_mesh import CarthesianStructuredMesh, StructuredMesh
@@ -117,10 +117,13 @@ class StructuredMeshInterface(Geometry2DPolygon):
 
         return self.data[caller], True
 
-    def get_labels(
-        self,
-    ) -> List[str]:
+    def get_labels(self, panel_type: Optional[PanelType] = None) -> List[str]:
         """Returns a list of fields names displayable with this interface
+
+        Parameters
+        ----------
+        panel_type : Optional[PanelType]
+            Kind of panel requesting the labels, None for an API call.
 
         Returns
         -------

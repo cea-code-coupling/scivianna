@@ -10,6 +10,7 @@ Enums are organized by category:
 - DataType: Data representation format (grid or polygons)
 - UpdateEvent: Triggers for plot updates
 - UpdatePolicy: Data update strategies for coupling
+- PanelType: Kind of panel requesting data from an interface
 """
 
 from enum import Enum, auto
@@ -210,3 +211,45 @@ class UpdatePolicy(Enum):
 
     UPDATE_MESH = auto()
     """Replace mesh and data."""
+
+
+class PanelType(Enum):
+    """
+    Defines the kind of visualization panel requesting data from an interface.
+
+    The same code interface can be shared by several panels of different kinds
+    (e.g. a 2D panel and a 1D panel). The panel type is given to
+    ``GenericInterface.get_labels`` so that an interface can return a
+    different list of displayable fields depending on who is asking.
+
+    A ``None`` panel type means the call does not come from a panel
+    (direct API call, test, interface internal call...).
+
+    Attributes
+    ----------
+    PLOT_1D : int
+        Request from a 1D plot panel (``Panel1D``).
+    PLOT_2D : int
+        Request from a 2D plot panel (``Panel2D``).
+    PLOT_3D : int
+        Request from a 3D plot panel (``Panel3D``).
+    GRAPH : int
+        Request from a graph panel (``PanelGraph``).
+    DATAFRAME : int
+        Request from a dataframe panel (``PanelDataFrame``).
+    """
+
+    PLOT_1D = 0
+    """1D plot panel."""
+
+    PLOT_2D = 1
+    """2D plot panel."""
+
+    PLOT_3D = 2
+    """3D plot panel."""
+
+    GRAPH = 3
+    """Graph panel."""
+
+    DATAFRAME = 4
+    """Dataframe panel."""

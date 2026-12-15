@@ -5,7 +5,7 @@ import tempfile
 import zipfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Dict, Generator, List, Tuple, Union
+from typing import TYPE_CHECKING, Any, Dict, Generator, List, Tuple, Union, Optional
 from unittest.mock import MagicMock, Mock
 
 import numpy as np
@@ -34,7 +34,7 @@ from scivianna.constants import (
     Y,
 )
 from scivianna.data.data2d import Data2D
-from scivianna.enums import GeometryType, VisualizationMode
+from scivianna.enums import GeometryType, VisualizationMode, PanelType
 from scivianna.extension.extension import Extension
 from scivianna.interface.generic_interface import CouplingInterface, Geometry2DPolygon
 from scivianna.panel.panel_2d import Panel2D
@@ -304,10 +304,13 @@ class DummyTestInterface(Geometry2DPolygon):
         self.data[caller] = Data2D.from_polygon_list(polygons)
         return self.data[caller], True
 
-    def get_labels(
-        self,
-    ) -> List[str]:
+    def get_labels(self, panel_type: Optional[PanelType] = None) -> List[str]:
         """Returns a list of fields names displayable with this interface
+
+        Parameters
+        ----------
+        panel_type : Optional[PanelType]
+            Kind of panel requesting the labels, None for an API call.
 
         Returns
         -------

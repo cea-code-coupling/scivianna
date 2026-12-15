@@ -7,7 +7,7 @@ import panel as pn
 
 import scivianna.utils
 from scivianna.data.data1d import Data1D
-from scivianna.enums import UpdateEvent
+from scivianna.enums import UpdateEvent, PanelType
 from scivianna.extension.extension import Extension
 from scivianna.extension.line_selector import LineSelector
 from scivianna.panel.visualisation_panel import VisualizationPanel
@@ -20,6 +20,9 @@ default_extensions = [LineSelector]
 
 class Panel1D(VisualizationPanel):
     """1D Visualisation panel associated to a code."""
+
+    panel_type: PanelType = PanelType.PLOT_1D
+    """Kind of panel, given to the interface when requesting the labels"""
 
     plotter: Plotter1D
     """ 1D plotter displaying and updating the graph
@@ -54,7 +57,7 @@ class Panel1D(VisualizationPanel):
 
         self.copy_index = 1
 
-        self.fields = slave.get_labels()
+        self.fields = slave.get_labels(self.panel_type)
 
         self.field_change_callback: Callable = None
         """Function to call when the field is changed"""
@@ -80,8 +83,8 @@ class Panel1D(VisualizationPanel):
                 self.field_change_callback(self.fields_list)
             self.recompute(event)
 
-        self.fields_list = self.slave.get_labels()
-        self.visible_fields_list = [self.slave.get_labels()[0]]
+        self.fields_list = self.slave.get_labels(self.panel_type)
+        self.visible_fields_list = [self.slave.get_labels(self.panel_type)[0]]
         self.visible_series_list = []
 
         self.recompute()
@@ -225,7 +228,7 @@ class Panel1D(VisualizationPanel):
             Fields to display
         """
         fields: List[str] = []
-        self.fields_list = self.slave.get_labels()
+        self.fields_list = self.slave.get_labels(self.panel_type)
 
         if isinstance(field_names, list):
             for field_name in field_names:

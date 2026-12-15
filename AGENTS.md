@@ -27,7 +27,7 @@ scivianna/
 ├── src/scivianna/
 │   ├── __init__.py              # Package entry, version
 │   ├── constants.py             # Global string constants (MESH, GEOMETRY, CSV, etc.)
-│   ├── enums.py                 # Enumeration types (GeometryType, VisualizationMode, UpdateEvent)
+│   ├── enums.py                 # Enumeration types (GeometryType, VisualizationMode, UpdateEvent, PanelType)
 │   ├── slave.py                 # ComputeSlave + worker process
 │   │
 │   ├── interface/
@@ -128,7 +128,7 @@ IcocoInterface            # Input coupling: getInputMEDDoubleFieldTemplate, setI
 | Base Class | Method | Purpose |
 |------------|--------|---------|
 | `GenericInterface` | `read_file(file_path, file_label)` | Load a simulation file |
-| `GenericInterface` | `get_labels()` | Return list of displayable field names |
+| `GenericInterface` | `get_labels(panel_type=None)` | Return list of displayable field names; `panel_type` (`PanelType` enum: `PLOT_1D`, `PLOT_2D`, `PLOT_3D`, `GRAPH`, `DATAFRAME`, or `None` for API calls) identifies the requesting panel so a shared interface can switch on it |
 | `GenericInterface` | `get_file_input_list()` | Return [(label, description)] for file picker |
 | `GenericInterface` | `save(file_path, include_files)` | Pickle save state |
 | `GenericInterface` | `load(file_path, include_files)` | Load pickled state |
@@ -385,8 +385,8 @@ class NewInterface(Geometry2D):
         
         # Return (Data2D, polygons_updated)
         
-    def get_labels(self) -> List[str]:
-        # Return list of displayable field names
+    def get_labels(self, panel_type: Optional[PanelType] = None) -> List[str]:
+        # Return list of displayable field names (may depend on the requesting panel kind)
         
     def get_value_dict(self, value_label, cells, options, caller="API") -> Dict:
         # Return {cell_id: value} mapping
@@ -509,5 +509,5 @@ panel.show()  # or use _show_panel from scivianna.notebook_tools
 | `src/scivianna/data/data_graph.py` | DataGraph + Link: graph of 2D nodes with directed links |
 | `src/scivianna/plotter_graph/generic_plotter.py` | PlotterGraph abstract interface |
 | `src/scivianna/plotter_graph/reactflow_plotter.py` | ReactFlow graph renderer (scivianna-graph) |
-| `src/scivianna/enums.py` | GeometryType, VisualizationMode, UpdateEvent |
+| `src/scivianna/enums.py` | GeometryType, VisualizationMode, UpdateEvent, PanelType |
 | `src/scivianna/constants.py` | Global string constants |

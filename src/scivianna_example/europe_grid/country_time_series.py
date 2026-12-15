@@ -3,12 +3,12 @@
 import os
 import pickle
 from pathlib import Path
-from typing import Any, Dict, List, Tuple, Union
+from typing import Any, Dict, List, Tuple, Union, Optional
 
 import numpy as np
 import pandas as pd
 
-from scivianna.enums import VisualizationMode
+from scivianna.enums import VisualizationMode, PanelType
 from scivianna.interface import register_interface
 from scivianna.interface.generic_interface import (
     DataFrameInterface,
@@ -173,8 +173,13 @@ class CountryTimeSeriesInterface(ValueAtLocation, Value1DAtLocation, DataFrameIn
 
         return pd.Series(output)
 
-    def get_labels(self) -> List[str]:
+    def get_labels(self, panel_type: Optional[PanelType] = None) -> List[str]:
         """Returns the fields names providable.
+
+        Parameters
+        ----------
+        panel_type : Optional[PanelType]
+            Kind of panel requesting the labels, None for an API call.
 
         Returns
         -------

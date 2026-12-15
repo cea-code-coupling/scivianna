@@ -3,12 +3,12 @@
 import os
 import pickle
 from pathlib import Path
-from typing import Any, Dict, List, Tuple, Union
+from typing import Any, Dict, List, Tuple, Union, Optional
 
 import numpy as np
 import pandas as pd
 
-from scivianna.enums import UpdatePolicy
+from scivianna.enums import UpdatePolicy, PanelType
 from scivianna.interface.generic_interface import CouplingInterface, Value1DAtLocation
 
 
@@ -23,8 +23,13 @@ class TimeDataFrame(Value1DAtLocation, CouplingInterface):
         self.time = -1
         self.update_policy = UpdatePolicy.APPEND_DATA
 
-    def get_labels(self) -> List[str]:
+    def get_labels(self, panel_type: Optional[PanelType] = None) -> List[str]:
         """Returns the fields names providable.
+
+        Parameters
+        ----------
+        panel_type : Optional[PanelType]
+            Kind of panel requesting the labels, None for an API call.
 
         Returns
         -------
