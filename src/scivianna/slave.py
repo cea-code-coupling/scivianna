@@ -29,7 +29,6 @@ Main Process                          Worker Process
 """
 
 import atexit
-import inspect
 import logging
 import multiprocessing as mp
 import os
@@ -170,7 +169,6 @@ def worker(
         GenericInterface to instanciate.
     """
     interface: GenericInterface = code_interface()
-    get_labels_accepts_panel_type = "panel_type" in inspect.signature(interface.get_labels).parameters
 
     while True:
         try:
@@ -183,11 +181,7 @@ def worker(
                 q_returns.put("OK")
 
             elif task == SlaveCommand.GET_LABELS:
-                if get_labels_accepts_panel_type:
-                    labels = interface.get_labels(panel_type=data)
-                else:
-                    # Legacy interface whose get_labels does not take the panel type
-                    labels = interface.get_labels()
+                labels = interface.get_labels(panel_type=data)
                 q_returns.put(labels)
 
             elif task == SlaveCommand.GET_LABEL_COLORING_MODE:

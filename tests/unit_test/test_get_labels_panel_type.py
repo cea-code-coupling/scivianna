@@ -4,7 +4,6 @@ from typing import List, Optional
 
 import pytest
 
-from scivianna.constants import MESH
 from scivianna.enums import PanelType
 from scivianna.interface.generic_interface import GenericInterface
 from scivianna.slave import ComputeSlave
@@ -31,20 +30,6 @@ class PanelTypeSwitchInterface(GenericInterface):
         return [panel_type.name]
 
 
-class LegacyInterface(GenericInterface):
-    """Interface whose get_labels does not accept the panel type."""
-
-    def get_labels(self) -> List[str]:
-        """Returns the labels.
-
-        Returns
-        -------
-        List[str]
-            Fields names
-        """
-        return [MESH]
-
-
 @pytest.mark.default
 def test_get_labels_panel_type_forwarded():
     """The panel type given to the slave is forwarded to the interface."""
@@ -56,13 +41,3 @@ def test_get_labels_panel_type_forwarded():
     finally:
         slave.terminate()
 
-
-@pytest.mark.default
-def test_get_labels_legacy_interface():
-    """An interface whose get_labels takes no panel type still works."""
-    slave = ComputeSlave(LegacyInterface)
-    try:
-        assert slave.get_labels() == [MESH]
-        assert slave.get_labels(PanelType.PLOT_2D) == [MESH]
-    finally:
-        slave.terminate()
