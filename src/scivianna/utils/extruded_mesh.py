@@ -691,6 +691,55 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
 
         self._ensure_geometry_built()
 
+        # Fast path: when the slice plane is parallel to the base polygons
+        # (i.e. its normal is parallel to the extrusion vector), the
+        # cross-section of the extruded mesh is exactly the original 2D
+        # polygons. Return them directly instead of going through the
+        # MEDCoupling buildSlice3D + polygon union pipeline.
+        u_arr = np.asarray(u, dtype=float)
+        v_arr = np.asarray(v, dtype=float)
+        slice_normal = np.cross(u_arr, v_arr)
+        normal_norm = np.linalg.norm(slice_normal)
+        extrusion_norm = np.linalg.norm(self.extrusion_vector)
+
+        if normal_norm > 1e-12 and extrusion_norm > 1e-12:
+            cos_angle = abs(
+                np.dot(slice_normal / normal_norm, self.extrusion_vector / extrusion_norm)
+            )
+
+            if cos_angle > 0.9999:
+                extrusion_unit = self.extrusion_vector / extrusion_norm
+                pos = float(np.dot(np.asarray(origin, dtype=float), extrusion_unit))
+
+                # Node positions along the extrusion axis
+                node_positions = self.z_coords * extrusion_norm
+
+                tol = 1e-9 * max(1.0, abs(node_positions[0]), abs(node_positions[-1]))
+                if pos < node_positions[0] - tol or pos > node_positions[-1] + tol:
+                    # Slice plane is outside the extruded mesh
+                    return Data2D.from_polygon_list([]), True
+
+                # Find the extrusion layer containing the slice position
+                layer = int(np.searchsorted(node_positions, pos, side="right")) - 1
+                layer = min(max(layer, 0), len(self.z_coords) - 2)
+
+                count_cells = len(self.base_polygons)
+
+                new_polygons = []
+                for p in self.base_polygons:
+                    new_p = p.deepcopy()
+                    new_p.cell_id = p.cell_id + count_cells * layer
+                    new_polygons.append(new_p)
+
+                data = Data2D.from_polygon_list(new_polygons)
+
+                value_dict = self.get_value_dict(
+                    "cell_id", data.cell_ids.tolist(), options, caller
+                )
+                data.cell_values = np.array([value_dict[c] for c in data.cell_ids])
+
+                return data, True
+
         polygons = self.med_interface.compute_2D_data(
             u, v, origin, size_u, size_v, q_tasks, options, caller
         )[0]
