@@ -5,6 +5,7 @@ import multiprocessing as mp
 import matplotlib.pyplot as plt
 import numpy as np
 import pytest
+import shapely
 
 from scivianna.data.data2d import Data2D
 from scivianna.plotter_2d.api import plot_frame_in_axes
@@ -288,8 +289,10 @@ def _count_side_faces(mesh):
 
 
 @pytest.mark.medcoupling
+@pytest.mark.pyvista
 def test_merge_tolerance_closes_gaps():
     """Rounded touching polygons are only connected with a large enough tolerance."""
+    pytest.importorskip("pyvista")
     n_rings = 4
     # A hexagonal lattice of n rings has 6 * (2n + 1) outer edges
     outer_edges = 6 * (2 * n_rings + 1)
@@ -309,8 +312,10 @@ def test_merge_tolerance_closes_gaps():
 
 
 @pytest.mark.medcoupling
+@pytest.mark.pyvista
 def test_merge_tolerance_drops_flat_triangles():
     """Triangles flattened by the merge are removed, keeping the cell ids aligned."""
+    pytest.importorskip("pyvista")
     sliver = PolygonElement(PolygonCoords([0, 1, 1, 1, 0], [0, 0, 0.5, 0.501, 1]), [], 0)
     square = PolygonElement(PolygonCoords([1, 2, 2, 1], [0, 0, 1, 1]), [], 1)
 
@@ -327,8 +332,10 @@ def test_merge_tolerance_drops_flat_triangles():
 
 
 @pytest.mark.medcoupling
+@pytest.mark.pyvista
 def test_merge_tolerance_invalid():
     """Unusable tolerances are rejected."""
+    pytest.importorskip("pyvista")
     for value in (-1.0, np.nan, np.inf):
         with pytest.raises(ValueError):
             ExtrudedStructuredMesh(merge_tolerance=value)
@@ -336,6 +343,51 @@ def test_merge_tolerance_invalid():
     mesh = ExtrudedStructuredMesh(_make_test_polygons(), [0.0, 1.0], merge_tolerance=10.0)
     with pytest.raises(ValueError, match="too large"):
         mesh.compute_3D_data({})
+
+
+@pytest.mark.medcoupling
+@pytest.mark.parametrize("merge_tolerance", [1e-8, 2e-3])
+@pytest.mark.parametrize("swap_axes", [False, True])
+@pytest.mark.parametrize("offset", [0.0, 17.171 / 2, 17.171, 17.171 / np.sqrt(3), 3.3])
+def test_vertical_slices_are_complete(offset, swap_axes, merge_tolerance):
+    """XZ and YZ slices cover the whole section, even along cell faces or vertices."""
+    polygons = _make_rounded_hexagons()
+    if swap_axes:
+        polygons = [
+            PolygonElement(
+                PolygonCoords(p.exterior_polygon.y_coords, p.exterior_polygon.x_coords),
+                [],
+                p.cell_id,
+            )
+            for p in polygons
+        ]
+    base = [p.to_shapely() for p in polygons]
+    core = shapely.union_all(base)
+    z_coords = [0.0, 10.0, 25.0, 30.0]
+    mesh = ExtrudedStructuredMesh(polygons, z_coords, merge_tolerance=merge_tolerance)
+
+    for u, origin, line in (
+        ((1, 0, 0), (0.0, offset, 12.0), [(-500, offset), (500, offset)]),
+        ((0, 1, 0), (offset, 0.0, 12.0), [(offset, -500), (offset, 500)]),
+    ):
+        data, _ = mesh.compute_2D_data(u, (0, 0, 1), origin, 1.0, 1.0, mp.Queue(), {})
+        pieces = [(int(p.cell_id), p.to_shapely()) for p in data.get_polygons()]
+
+        area = shapely.union_all([piece for _, piece in pieces]).area
+        expected = core.intersection(shapely.LineString(line)).length * 30.0
+        assert area == pytest.approx(expected, rel=2e-3)
+
+        # A face shared by two cells is drawn once (up to the rounding overlaps)
+        if merge_tolerance > 1e-3:
+            assert sum(piece.area for _, piece in pieces) == pytest.approx(area, rel=2e-3)
+
+        # Each piece lies in the cell and in the layer it is attributed to
+        for cell_id, piece in pieces:
+            layer, base_id = divmod(cell_id, len(polygons))
+            center = piece.centroid
+            point = (center.x, offset) if u[0] else (offset, center.x)
+            assert base[base_id].distance(shapely.Point(point)) < 3e-3
+            assert z_coords[layer] < center.y < z_coords[layer + 1]
 
 
 @pytest.mark.medcoupling

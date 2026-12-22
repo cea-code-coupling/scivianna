@@ -744,19 +744,30 @@ class MEDInterface(Geometry2DPolygon, Geometry3D, CouplingInterface):
         elif mesh_dimension == 3:
             vec = [float(e) for e in np.cross(u, v)]
 
-            try:
-                eps = 0.
-                mesh, cell_ids = current_mesh.buildSlice3D(origin, vec, eps)
-            except Exception:
-                eps = 1e-7
-
-                mesh, cell_ids = current_mesh.buildSlice3D(origin, vec, eps)
+            # The tolerance must not be zero: when the plane goes through cell faces
+            # or vertices, buildSlice3D may then silently return an incomplete slice.
+            eps = 1e-7
+            mesh, cell_ids = current_mesh.buildSlice3D(origin, vec, eps)
 
             cell_ids = [
                 int(e) for e in cell_ids
             ]
             if len(cell_ids) != mesh.getNumberOfCells():
                 raise ValueError(f"Expecting {mesh.getNumberOfCells()} cell ids, found {len(cell_ids)}")
+
+            # A face lying in the plane is returned once per adjacent cell: keep
+            # only the one of the lowest cell id, to not draw it twice.
+            mesh.mergeNodes(eps)
+            kept: Dict[frozenset, int] = {}
+            for cell, cell_id in enumerate(cell_ids):
+                nodes = frozenset(mesh.getNodeIdsOfCell(cell))
+                if nodes not in kept or cell_id < cell_ids[kept[nodes]]:
+                    kept[nodes] = cell
+
+            if len(kept) < len(cell_ids):
+                kept_cells = sorted(kept.values())
+                mesh = mesh[kept_cells]
+                cell_ids = [cell_ids[cell] for cell in kept_cells]
         else:
             raise ValueError(
                 f"Mesh dimension is {mesh_dimension}, should be either 2 or 3 to be displayed."
