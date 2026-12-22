@@ -29,6 +29,7 @@ Converts 2D meshes to 3D extruded representations:
 - Takes 2D polygon data
 - Extrudes along Z-axis
 - Generates 3D visualization coordinates
+- `merge_tolerance` closes the gaps between touching polygons whose shared vertices differ slightly (e.g. rounded coordinates)
 
 ### Polygonize Tools (`polygonize_tools.py`)
 Converts raster/grid data to vector polygons:

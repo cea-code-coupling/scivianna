@@ -105,6 +105,7 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
         xy_mesh: List[PolygonElement] = None,
         z_coords: np.ndarray = None,
         extrusion_vector: Tuple[float, float, float] = (0, 0, 1),
+        merge_tolerance: float = 1e-8,
     ):
         """Builds the interface from a set of base polygons on the XY plane.
 
@@ -121,12 +122,18 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
             Bins on the Z axis (m)
         extrusion_vector : Tuple[float, float, float], optional
             Direction vector along which the base mesh is extruded (default: (0, 0, 1))
+        merge_tolerance : float, optional
+            Distance below which two base polygon vertices are merged, in the unit of the
+            polygons coordinates (default: 1e-8). Increase it if touching polygons do not share
+            exactly the same vertices, which leaves gaps in the 3D geometry (e.g. 2e-3 for
+            coordinates rounded to 3 decimals). It must stay well below the smallest polygon edge.
         """
         super().__init__()
 
         self.base_polygons = xy_mesh
         self.z_coords = np.asarray(z_coords, dtype=float) if z_coords is not None else None
         self.extrusion_vector = np.array(extrusion_vector, dtype=float)
+        self.merge_tolerance = self._check_merge_tolerance(merge_tolerance)
 
         self.med_interface = MEDInterface()
 
@@ -136,18 +143,30 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
         self.last_computed_frame: Dict[str, List[float]] = {}
         self.data: Dict[str, Data2D] = {}
 
+    @staticmethod
+    def _check_merge_tolerance(merge_tolerance: float) -> float:
+        """Returns the merge tolerance as a float, raises a ValueError if it is not usable."""
+        merge_tolerance = float(merge_tolerance)
+        if not np.isfinite(merge_tolerance) or merge_tolerance < 0:
+            raise ValueError(
+                f"merge_tolerance must be a finite positive number, found {merge_tolerance}."
+            )
+        return merge_tolerance
+
     # ------------------------------------------------------------------
     # Generic interface - file handling
     # ------------------------------------------------------------------
     def read_file(self, file_path: str, file_label: str) -> None:
         """Read a geometry input and store its content in the interface.
 
-        The geometry is described by three inputs, each sent through one call of this function:
+        The geometry is described by the following inputs, each sent through one call of this function:
 
         -   ``file_path="base_polygons"`` with ``file_label`` a list of :class:`PolygonElement`
             (the 2D base polygons on the XY plane),
         -   ``file_path="z_coords"`` with ``file_label`` a list of z bins,
-        -   ``file_path="extrusion_vector"`` with ``file_label`` a 3D direction vector.
+        -   ``file_path="extrusion_vector"`` with ``file_label`` a 3D direction vector,
+        -   ``file_path="merge_tolerance"`` with ``file_label`` the distance below which two base
+            polygon vertices are merged (optional, see the constructor).
 
         The MEDCoupling geometry itself is not built here; it is built lazily by
         ``build_medcoupling_geometry`` before the first ``compute_2D_data`` /
@@ -156,14 +175,16 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
         Parameters
         ----------
         file_path : str
-            Geometry input label: "base_polygons", "z_coords" or "extrusion_vector"
-        file_label : List[PolygonElement], list of float, or Tuple[float, float, float]
+            Geometry input label: "base_polygons", "z_coords", "extrusion_vector" or
+            "merge_tolerance"
+        file_label : List[PolygonElement], list of float, Tuple[float, float, float], or float
             Value associated to the given geometry input label
 
         Raises
         ------
         ValueError
-            If the given file_path is not a supported geometry input label.
+            If the given file_path is not a supported geometry input label, or if the merge
+            tolerance is not a finite positive number.
         """
         if file_path == "base_polygons":
             self.base_polygons = list(file_label)
@@ -174,10 +195,14 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
         elif file_path == "extrusion_vector":
             self.extrusion_vector = np.array(file_label, dtype=float)
 
+        elif file_path == "merge_tolerance":
+            self.merge_tolerance = self._check_merge_tolerance(file_label)
+
         else:
             raise ValueError(
                 f"Unknown geometry input label {file_path}. "
-                "Expected one of 'base_polygons', 'z_coords' or 'extrusion_vector'."
+                "Expected one of 'base_polygons', 'z_coords', 'extrusion_vector' or "
+                "'merge_tolerance'."
             )
 
         self.last_computed_frame = {}
@@ -338,10 +363,30 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
         # Merge coincident points (mirrors PyVista's PolyData.clean()) so that
         # adjacent triangles - whether from the same polygon (across a
         # triangulation seam) or from touching polygons - share point ids.
-        mesh2d.mergeNodes(1e-8)
+        mesh2d.mergeNodes(self.merge_tolerance)
         mesh2d.checkConsistencyLight()
 
-        return mesh2d, np.array(base_cell_polygon_id, dtype=np.int64)
+        polygon_ids = np.array(base_cell_polygon_id, dtype=np.int64)
+
+        # Triangles thinner than the tolerance may have had two of their nodes
+        # merged: they no longer have an area and would give flat 3D cells.
+        # The connectivity is made of (cell type, 3 node ids) rows.
+        nodes = np.sort(mesh2d.getNodalConnectivity().toNumPyArray().reshape(-1, 4)[:, 1:], axis=1)
+        valid = (nodes[:, 1:] != nodes[:, :-1]).all(axis=1)
+
+        if not valid.all():
+            lost_polygons = np.setdiff1d(polygon_ids, polygon_ids[valid])
+            if len(lost_polygons) > 0:
+                raise ValueError(
+                    f"merge_tolerance={self.merge_tolerance} is too large: "
+                    f"{len(lost_polygons)} polygon(s) collapsed, "
+                    f"including cell_id {lost_polygons[0]}."
+                )
+
+            mesh2d = mesh2d[np.flatnonzero(valid).tolist()]
+            polygon_ids = polygon_ids[valid]
+
+        return mesh2d, polygon_ids
 
     def _build_1d_path_mesh(self) -> "mc.MEDCouplingUMesh":
         """Builds the 1D path mesh along which the 2D mesh is extruded: one

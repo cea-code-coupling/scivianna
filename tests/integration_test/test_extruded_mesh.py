@@ -262,6 +262,82 @@ def test_extruded_mesh_fast_path_requires_xy_normal(monkeypatch):
         )
 
 
+def _make_rounded_hexagons(n_rings=4, pitch=17.171):
+    """Hexagonal lattice rounded to 3 decimals cell by cell: some of the vertices
+    shared by several hexagons are rounded differently, up to 1e-3 apart."""
+    radius = pitch / np.sqrt(3)
+    angles = np.arange(6) * np.pi / 3 + np.pi / 6
+    polygons = []
+    for q in range(-n_rings, n_rings + 1):
+        for r in range(-n_rings, n_rings + 1):
+            if abs(q + r) > n_rings:
+                continue
+            x = radius * np.cos(angles) + pitch * (q + r / 2)
+            y = radius * np.sin(angles) + pitch * np.sqrt(3) / 2 * r
+            coords = PolygonCoords(np.round(x, 3), np.round(y, 3))
+            polygons.append(PolygonElement(coords, [], len(polygons)))
+    return polygons
+
+
+def _count_side_faces(mesh):
+    """Number of vertical faces on the surface of the 3D geometry."""
+    grid = mesh.compute_3D_data({})[0].polydata
+    assert (grid.compute_cell_sizes()["Volume"] > 0).all()
+    surface = grid.extract_surface(algorithm="dataset_surface")
+    return int((np.abs(surface.face_normals[:, 2]) < 0.5).sum())
+
+
+@pytest.mark.medcoupling
+def test_merge_tolerance_closes_gaps():
+    """Rounded touching polygons are only connected with a large enough tolerance."""
+    n_rings = 4
+    # A hexagonal lattice of n rings has 6 * (2n + 1) outer edges
+    outer_edges = 6 * (2 * n_rings + 1)
+    polygons = _make_rounded_hexagons(n_rings)
+
+    default = ExtrudedStructuredMesh(polygons, [0.0, 1.0, 2.0])
+    assert _count_side_faces(default) > 2 * outer_edges
+
+    merged = ExtrudedStructuredMesh(polygons, [0.0, 1.0, 2.0], merge_tolerance=2e-3)
+    assert _count_side_faces(merged) == 2 * outer_edges
+
+    from_read_file = ExtrudedStructuredMesh()
+    from_read_file.read_file("base_polygons", polygons)
+    from_read_file.read_file("z_coords", [0.0, 1.0, 2.0])
+    from_read_file.read_file("merge_tolerance", 2e-3)
+    assert _count_side_faces(from_read_file) == 2 * outer_edges
+
+
+@pytest.mark.medcoupling
+def test_merge_tolerance_drops_flat_triangles():
+    """Triangles flattened by the merge are removed, keeping the cell ids aligned."""
+    sliver = PolygonElement(PolygonCoords([0, 1, 1, 1, 0], [0, 0, 0.5, 0.501, 1]), [], 0)
+    square = PolygonElement(PolygonCoords([1, 2, 2, 1], [0, 0, 1, 1]), [], 1)
+
+    mesh = ExtrudedStructuredMesh([sliver, square], [0.0, 1.0, 2.0], merge_tolerance=2e-3)
+    grid = mesh.compute_3D_data({})[0].polydata
+    assert (grid.compute_cell_sizes()["Volume"] > 1e-6).all()
+    assert mesh.base_2d_mesh.getNumberOfCells() == 4
+    assert mesh.cell_id_values.tolist() == [0, 0, 1, 1, 2, 2, 3, 3]
+
+    data, _ = mesh.compute_2D_data(
+        (1, 0, 0), (0, 0, 1), (1.0, 0.25, 1.0), 4.0, 4.0, mp.Queue(), {}
+    )
+    assert sorted(set(data.cell_ids.tolist())) == [0, 1, 2, 3]
+
+
+@pytest.mark.medcoupling
+def test_merge_tolerance_invalid():
+    """Unusable tolerances are rejected."""
+    for value in (-1.0, np.nan, np.inf):
+        with pytest.raises(ValueError):
+            ExtrudedStructuredMesh(merge_tolerance=value)
+
+    mesh = ExtrudedStructuredMesh(_make_test_polygons(), [0.0, 1.0], merge_tolerance=10.0)
+    with pytest.raises(ValueError, match="too large"):
+        mesh.compute_3D_data({})
+
+
 @pytest.mark.medcoupling
 def test_extruded_mesh(plot=False):
     """Build an extruded structured mesh and check its 2D slices."""
