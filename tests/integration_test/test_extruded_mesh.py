@@ -51,6 +51,25 @@ def _make_test_polygons():
     return [p0, p1, p2]
 
 
+def _make_rectangle_with_hole():
+    exterior = PolygonCoords([0, 3, 3, 0], [0, 0, 1, 1])
+    hole = PolygonCoords([1, 2, 2, 1], [0.25, 0.25, 0.75, 0.75])
+    return PolygonElement(exterior, [hole], 0)
+
+
+def _bounds(coords):
+    return (
+        float(np.min(coords.x_coords)),
+        float(np.min(coords.y_coords)),
+        float(np.max(coords.x_coords)),
+        float(np.max(coords.y_coords)),
+    )
+
+
+def _fail_original_slicing(*args, **kwargs):
+    raise RuntimeError("original slicing path")
+
+
 @pytest.mark.medcoupling
 def test_extruded_mesh_xy_fast_path():
     """When slicing with a plane parallel to the base polygons (XY slice),
@@ -98,6 +117,117 @@ def test_extruded_mesh_xy_fast_path():
         options={},
     )
     assert len(data_empty.polygons) == 0
+
+
+@pytest.mark.medcoupling
+@pytest.mark.parametrize(
+    "u, v, expected_exterior, expected_hole",
+    [
+        (
+            (0, 1, 0),
+            (1, 0, 0),
+            (0, 0, 1, 3),
+            (0.25, 1, 0.75, 2),
+        ),
+        (
+            (-1, 0, 0),
+            (0, 1, 0),
+            (-3, 0, 0, 1),
+            (-2, 0.25, -1, 0.75),
+        ),
+        (
+            (2**-0.5, 2**-0.5, 0),
+            (-(2**-0.5), 2**-0.5, 0),
+            (0, -3 * 2**-0.5, 4 * 2**-0.5, 2**-0.5),
+            (
+                1.25 * 2**-0.5,
+                -1.75 * 2**-0.5,
+                2.75 * 2**-0.5,
+                -0.25 * 2**-0.5,
+            ),
+        ),
+    ],
+)
+def test_extruded_mesh_xy_fast_path_projection(
+    u, v, expected_exterior, expected_hole
+):
+    mesh = ExtrudedStructuredMesh(
+        xy_mesh=[_make_rectangle_with_hole()],
+        z_coords=np.array([0.0, 1.0, 2.0]),
+        extrusion_vector=(0, 0, 1),
+    )
+
+    data, _ = mesh.compute_2D_data(
+        u=u,
+        v=v,
+        origin=(0, 0, 0.5),
+        size_u=10,
+        size_v=10,
+        q_tasks=mp.Queue(),
+        options={},
+    )
+
+    polygon = data.polygons[0]
+    np.testing.assert_allclose(
+        _bounds(polygon.exterior_polygon), expected_exterior
+    )
+    np.testing.assert_allclose(_bounds(polygon.holes[0]), expected_hole)
+
+
+@pytest.mark.medcoupling
+def test_extruded_mesh_xy_fast_path_oblique_extrusion(monkeypatch):
+    mesh = ExtrudedStructuredMesh(
+        xy_mesh=[_make_rectangle_with_hole()],
+        z_coords=np.array([0.0, 1.0, 2.0]),
+        extrusion_vector=(1, 0, 2),
+    )
+    monkeypatch.setattr(
+        mesh.med_interface, "compute_2D_data", _fail_original_slicing
+    )
+
+    # t = origin_z / extrusion_z = 1 / 2, so the offset is (0.5, 0, 1).
+    data, _ = mesh.compute_2D_data(
+        u=(1, 0, 0),
+        v=(0, 1, 0),
+        origin=(0, 0, 1.0),
+        size_u=10,
+        size_v=10,
+        q_tasks=mp.Queue(),
+        options={},
+    )
+
+    polygon = data.polygons[0]
+    np.testing.assert_allclose(
+        _bounds(polygon.exterior_polygon), (0.5, 0, 3.5, 1)
+    )
+    np.testing.assert_allclose(
+        _bounds(polygon.holes[0]), (1.5, 0.25, 2.5, 0.75)
+    )
+
+
+@pytest.mark.medcoupling
+def test_extruded_mesh_fast_path_requires_xy_normal(monkeypatch):
+    mesh = ExtrudedStructuredMesh(
+        xy_mesh=[_make_rectangle_with_hole()],
+        z_coords=np.array([0.0, 1.0, 2.0]),
+        extrusion_vector=(1, 0, 1),
+    )
+    monkeypatch.setattr(
+        mesh.med_interface, "compute_2D_data", _fail_original_slicing
+    )
+
+    # cross(u, v) = (1, 0, 1), parallel to the extrusion but not to Z.
+    # This slice must use the original pipeline, not the XY fast path.
+    with pytest.raises(RuntimeError, match="original slicing path"):
+        mesh.compute_2D_data(
+            u=(0, 1, 0),
+            v=(-1, 0, 1),
+            origin=(0, 0, 0.5),
+            size_u=10,
+            size_v=10,
+            q_tasks=mp.Queue(),
+            options={},
+        )
 
 
 @pytest.mark.medcoupling
