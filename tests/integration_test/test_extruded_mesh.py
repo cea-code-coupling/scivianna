@@ -121,6 +121,38 @@ def test_extruded_mesh_xy_fast_path():
 
 @pytest.mark.medcoupling
 @pytest.mark.parametrize(
+    "u, v",
+    [
+        ((1, 0, 0), (0, 1, 0)),
+        ((1, 0, 0), (0, 0, 1)),
+    ],
+)
+def test_extruded_mesh_repeated_frame_uses_cache(u, v):
+    mesh = ExtrudedStructuredMesh(
+        xy_mesh=[_make_rectangle_with_hole()],
+        z_coords=np.array([0.0, 1.0, 2.0]),
+        extrusion_vector=(0, 0, 1),
+    )
+    kwargs = {
+        "u": u,
+        "v": v,
+        "origin": (1.0, 0.5, 0.5),
+        "size_u": 4.0,
+        "size_v": 4.0,
+        "q_tasks": mp.Queue(),
+        "options": {},
+    }
+
+    first, first_updated = mesh.compute_2D_data(**kwargs)
+    second, second_updated = mesh.compute_2D_data(**kwargs)
+
+    assert first_updated is True
+    assert second_updated is False
+    assert second is first
+
+
+@pytest.mark.medcoupling
+@pytest.mark.parametrize(
     "u, v, expected_exterior, expected_hole",
     [
         (
