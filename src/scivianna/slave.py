@@ -32,8 +32,10 @@ import atexit
 import logging
 import multiprocessing as mp
 import os
+import pickle
 import queue
 import traceback
+from multiprocessing.reduction import ForkingPickler
 from pathlib import Path
 from threading import Lock
 from typing import TYPE_CHECKING, Any, Dict, List, Optional, Tuple, Type, Union
@@ -172,7 +174,8 @@ def worker(
 
     while True:
         try:
-            task, data = q_tasks.get(timeout=QUEUE_TIMEOUT_MEDIUM)  # Block for up to 100ms
+            # Tasks are pickled by ComputeSlave.__get_function, block for up to 100ms
+            task, data = pickle.loads(q_tasks.get(timeout=QUEUE_TIMEOUT_MEDIUM))
 
             #   GenericInterface functions
             if task == SlaveCommand.READ_FILE:
@@ -636,9 +639,21 @@ See https://docs.python.org/3/library/__main__.html for more information.
         argument : Tuple[SlaveCommand, Any]
             Command and arguments to send to the slave
         """
+        # mp.Queue pickles in a background thread, where an error is only printed: the worker
+        # would never receive the task and this function would wait forever for its result.
+        try:
+            task = bytes(ForkingPickler.dumps(argument))
+        except Exception as e:
+            error_msg = f"Could not send the {argument[0]} request to the worker process: {e}"
+            if self.allow_errors and pn.state.notifications is not None:
+                logger.error(error_msg, exc_info=True)
+                pn.state.notifications.error(error_msg)
+                return None
+            raise TypeError(error_msg) from e
+
         with self._lock:
             self.ongoing_request = True
-            self.q_tasks.put(argument)
+            self.q_tasks.put(task)
             value = self.get_result_or_error()
             self.ongoing_request = False
             return value

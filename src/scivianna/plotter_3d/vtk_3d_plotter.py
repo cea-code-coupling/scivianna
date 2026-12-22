@@ -166,7 +166,9 @@ class Plotter3D(Plotter3D):
         ):
             callback(
                 screen_location=(None, None),
-                space_location=self.plotter.hover_position,
+                # hover_position is a bokeh PropertyValueList holding a reference to its
+                # model, it can't be pickled to be sent to the slave process.
+                space_location=tuple(self.plotter.hover_position),
                 cell_id=self.plotter.hover_cell_id,
             )
 
