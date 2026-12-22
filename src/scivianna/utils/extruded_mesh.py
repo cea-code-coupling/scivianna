@@ -14,6 +14,12 @@ Design notes
   polygon with a hole becomes several triangle cells, none of which cover
   the hole. All triangles coming from the same ``PolygonElement`` share that
   element's ``cell_id``.
+* Before triangulation, polygon edges are split at the vertices of all
+  polygons lying on them (``node_polygon_edges``). Without this, a vertex of
+  one polygon in the middle of another polygon's edge (a T-junction) leaves
+  coincident but non-matching internal faces in the extruded mesh: surface
+  extraction cannot cancel them, and the rendered surface shows overlapping
+  internal walls (z-fighting) instead of a single clean object.
 * The 2D triangulated mesh's nodes are merged (``mergeNodes``), mirroring
   the original ``pyvista`` ``PolyData.clean()`` call. This makes adjacent
   triangles (whether from the same polygon or from touching polygons) share
@@ -83,7 +89,11 @@ except ImportError:
             "Python bindings, e.g. via Salome or conda-forge's `medcoupling` package)."
         )
 
-from scivianna.utils.polygonize_tools import PolygonCoords, PolygonElement
+from scivianna.utils.polygonize_tools import (
+    PolygonCoords,
+    PolygonElement,
+    node_polygon_edges,
+)
 
 
 class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
@@ -296,6 +306,10 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
         2D MEDCouplingUMesh (lying in 3D space, z=0) together with an array
         mapping each of its cells back to the originating PolygonElement's
         ``cell_id``.
+
+        Before triangulation, polygon edges are split at the vertices of all
+        polygons lying on them (``node_polygon_edges``), so that adjacent
+        polygons have conforming shared edges and no T-junctions.
         """
         all_points: List[List[float]] = []
         triangle_conn: List[List[int]] = []
@@ -303,7 +317,14 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
 
         point_offset = 0
 
-        for polygon in self.base_polygons:
+        # Split edges at the vertices of all polygons lying on them first, so
+        # that adjacent polygons share conforming edges: otherwise the
+        # triangulated cells on both sides of a T-junction have coincident but
+        # non-matching faces, which surface extraction cannot cancel (the
+        # extracted surface then contains overlapping internal walls).
+        polygons = node_polygon_edges(self.base_polygons)
+
+        for polygon in polygons:
             pol = polygon.to_shapely(z_coord=0)
 
             if not pol.is_valid:

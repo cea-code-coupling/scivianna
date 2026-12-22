@@ -317,5 +317,41 @@ def test_extruded_mesh(plot=False):
 
     # fig.savefig("test_extruded.png")
 
+
+@pytest.mark.medcoupling
+@pytest.mark.pyvista
+def test_extruded_mesh_surface_has_no_internal_walls():
+    """T-junctions between base polygons must not leave internal faces in the
+    extracted VTK surface: coincident but non-matching faces cannot be
+    cancelled by surface extraction and show up as overlapping internal
+    walls (z-fighting) in the viewer."""
+    pytest.importorskip("pyvista")
+
+    mesh = ExtrudedStructuredMesh(
+        xy_mesh=_make_test_polygons(),
+        z_coords=np.array([0.0, 1.0, 2.0, 3.0, 4.0]),
+        extrusion_vector=(0, 0, 1),
+    )
+    data3d, _ = mesh.compute_3D_data({})
+    grid = data3d.polydata
+
+    volumes = grid.compute_cell_sizes()["Volume"]
+    assert np.all(volumes > 0)
+    assert volumes.sum() == pytest.approx(2 * 2 * 4)
+
+    surface = grid.extract_surface(algorithm="dataset_surface")
+    for c in range(surface.n_cells):
+        points = surface.get_cell(c).points
+        on_boundary = (
+            np.allclose(points[:, 0], 0)
+            or np.allclose(points[:, 0], 2)
+            or np.allclose(points[:, 1], 0)
+            or np.allclose(points[:, 1], 2)
+            or np.allclose(points[:, 2], 0)
+            or np.allclose(points[:, 2], 4)
+        )
+        assert on_boundary, f"internal face {c} left inside the solid"
+
+
 if __name__ == "__main__":
     test_extruded_mesh(plot=True)

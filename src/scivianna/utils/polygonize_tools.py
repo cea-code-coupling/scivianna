@@ -267,6 +267,124 @@ class PolygonElement:
 
         return cls(exterior_polygon=exterior_polygon, holes=holes, cell_id=cell_id)
 
+
+def _open_ring_points(coords: PolygonCoords) -> List[Tuple[float, float]]:
+    """Returns the vertices of a polygon ring as (x, y) tuples, dropping the
+    duplicated closing vertex when the ring is explicitly closed."""
+    points = list(zip(coords.x_coords.tolist(), coords.y_coords.tolist()))
+    if len(points) > 1 and points[0] == points[-1]:
+        points.pop()
+    return points
+
+
+def _split_ring_at_points(
+    points: List[Tuple[float, float]],
+    all_points: List[Tuple[float, float]],
+    tolerance: float,
+) -> List[Tuple[float, float]]:
+    """Returns the ring vertices with every vertex of ``all_points`` lying in
+    the interior of a ring edge inserted into that edge, in edge order."""
+    n = len(points)
+    if n < 2:
+        return points
+
+    noded: List[Tuple[float, float]] = []
+    for i in range(n):
+        ax, ay = points[i]
+        bx, by = points[(i + 1) % n]
+        noded.append((ax, ay))
+
+        dx, dy = bx - ax, by - ay
+        seg_len = math.hypot(dx, dy)
+        if seg_len == 0.0:
+            continue
+
+        tol = tolerance * max(1.0, seg_len)
+        t_tol = tol / seg_len
+        inserted = []
+        for px, py in all_points:
+            t = ((px - ax) * dx + (py - ay) * dy) / (seg_len * seg_len)
+            if t <= t_tol or t >= 1.0 - t_tol:
+                continue
+            if abs((px - ax) * dy - (py - ay) * dx) / seg_len <= tol:
+                inserted.append((t, px, py))
+
+        inserted.sort(key=lambda item: item[0])
+        last_t = None
+        for t, px, py in inserted:
+            if last_t is not None and t - last_t <= t_tol:
+                continue
+            noded.append((px, py))
+            last_t = t
+
+    return noded
+
+
+def node_polygon_edges(
+    polygons: List[PolygonElement], tolerance: float = 1e-9
+) -> List[PolygonElement]:
+    """Returns copies of the given polygons with their edges split at the
+    vertices of all polygons lying on them.
+
+    Adjacent polygons are often defined with non-matching vertices along their
+    common edge: a vertex of one polygon in the middle of an edge of another
+    (a T-junction). Triangulating each polygon separately then yields a
+    non-conforming mesh, in which coincident faces have different node ids and
+    cannot be cancelled by surface extraction. Inserting those vertices into
+    the rings makes the shared edges conforming.
+
+    Polygon count, order and cell ids are preserved, and the geometry is
+    unchanged (only collinear vertices are added). The input list is not
+    modified, and rings are returned without a duplicated closing vertex.
+
+    Parameters
+    ----------
+    polygons : List[PolygonElement]
+        Polygons to node together.
+    tolerance : float, optional
+        Relative tolerance used to decide whether a vertex lies on an edge,
+        by default 1e-9.
+
+    Returns
+    -------
+    List[PolygonElement]
+        New PolygonElement objects with conforming rings.
+    """
+    if not polygons:
+        return []
+
+    rings_per_polygon: List[List[List[Tuple[float, float]]]] = []
+    all_points: List[Tuple[float, float]] = []
+    for polygon in polygons:
+        rings = [_open_ring_points(polygon.exterior_polygon)]
+        rings += [_open_ring_points(hole) for hole in polygon.holes]
+        rings_per_polygon.append(rings)
+        for ring in rings:
+            all_points.extend(ring)
+    all_points = list(set(all_points))
+
+    noded_polygons = []
+    for polygon, rings in zip(polygons, rings_per_polygon):
+        noded_rings = [_split_ring_at_points(ring, all_points, tolerance) for ring in rings]
+
+        noded_polygon = polygon.deepcopy()
+        noded_polygon.compo = polygon.compo
+        noded_polygon.exterior_polygon = PolygonCoords(
+            x_coords=[p[0] for p in noded_rings[0]],
+            y_coords=[p[1] for p in noded_rings[0]],
+        )
+        noded_polygon.holes = [
+            PolygonCoords(
+                x_coords=[p[0] for p in ring],
+                y_coords=[p[1] for p in ring],
+            )
+            for ring in noded_rings[1:]
+        ]
+        noded_polygons.append(noded_polygon)
+
+    return noded_polygons
+
+
 def numpy_2D_array_to_polygons(
     x: Union[List[float], np.ndarray],
     y: Union[List[float], np.ndarray],
