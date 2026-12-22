@@ -747,6 +747,8 @@ class MEDInterface(Geometry2DPolygon, Geometry3D, CouplingInterface):
             # The tolerance must not be zero: when the plane goes through cell faces
             # or vertices, buildSlice3D may then silently return an incomplete slice.
             eps = 1e-7
+            origin = [float(e) for e in origin]
+            vec = [float(e) for e in vec]
             mesh, cell_ids = current_mesh.buildSlice3D(origin, vec, eps)
 
             cell_ids = [
