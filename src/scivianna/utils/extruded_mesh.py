@@ -133,6 +133,9 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
         # Storing a dictionnary mapping fields names to their base mesh ids
         self.grids: Dict[str, Dict[int, Any]] = {}
 
+        self.last_computed_frame: Dict[str, List[float]] = {}
+        self.data: Dict[str, Data2D] = {}
+
     # ------------------------------------------------------------------
     # Generic interface - file handling
     # ------------------------------------------------------------------
@@ -176,6 +179,9 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
                 f"Unknown geometry input label {file_path}. "
                 "Expected one of 'base_polygons', 'z_coords' or 'extrusion_vector'."
             )
+
+        self.last_computed_frame = {}
+        self.data = {}
 
     def get_labels(self, panel_type: Optional[PanelType] = None) -> List[str]:
         """Returns a list of fields names displayable with this interface.
@@ -400,6 +406,9 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
 
         self.med_interface.read_file(cell_id_field, GEOMETRY)
 
+        self.last_computed_frame = {}
+        self.data = {}
+
     def save_debug_meshes(
         self,
         output_dir: str = ".",
@@ -514,6 +523,8 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
             raise ValueError("Some cell_ids are missing from grid")
 
         self.grids[name] = grid
+        self.last_computed_frame = {}
+        self.data = {}
 
     def get_value_dict(
         self,
@@ -691,6 +702,83 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
 
         self._ensure_geometry_built()
 
+        frame_key = [*origin, *list(u), *list(v)]
+
+        if (
+            caller in self.last_computed_frame
+            and self.last_computed_frame[caller] == frame_key
+            and caller in self.data
+        ):
+            return self.data[caller], False
+
+        def cache_result(data: Data2D) -> Tuple[Data2D, bool]:
+            self.last_computed_frame[caller] = frame_key
+            self.data[caller] = data
+            return data, True
+
+        # Fast path: when the slice plane is parallel to the base polygons
+        # (its normal is parallel to the Z axis), shift the base vertices to
+        # the slice height and project them onto u/v. This avoids the
+        # MEDCoupling buildSlice3D + polygon union pipeline.
+        u_arr = np.asarray(u, dtype=float)
+        v_arr = np.asarray(v, dtype=float)
+        slice_normal = np.cross(u_arr, v_arr)
+        normal_norm = np.linalg.norm(slice_normal)
+        extrusion_z = self.extrusion_vector[2]
+
+        if normal_norm > 1e-12 and abs(extrusion_z) > 1e-12:
+            cos_angle = abs(slice_normal[2]) / normal_norm
+
+            if cos_angle > 1.0 - 1e-10:
+                origin_arr = np.asarray(origin, dtype=float)
+                t = float(origin_arr[2] / extrusion_z)
+                z_min = self.z_coords[0]
+                z_max = self.z_coords[-1]
+                tol = 1e-9 * max(1.0, abs(z_min), abs(z_max))
+
+                if t < z_min - tol or t > z_max + tol:
+                    # Slice plane is outside the extruded mesh
+                    return cache_result(Data2D.from_polygon_list([]))
+
+                # At an internal boundary, select the upper layer. The
+                # original pipeline can return both adjacent layers
+                # overlapping; returning one avoids duplicate geometry.
+                layer = int(np.searchsorted(self.z_coords, t, side="right")) - 1
+                layer = min(max(layer, 0), len(self.z_coords) - 2)
+
+                offset = t * self.extrusion_vector
+                count_cells = len(self.base_polygons)
+
+                def project_coords(coords):
+                    points = np.column_stack(
+                        (
+                            coords.x_coords + offset[0],
+                            coords.y_coords + offset[1],
+                            np.full(coords.x_coords.shape, offset[2]),
+                        )
+                    )
+                    return PolygonCoords(
+                        x_coords=points @ u_arr,
+                        y_coords=points @ v_arr,
+                    )
+
+                new_polygons = []
+                for p in self.base_polygons:
+                    new_p = p.deepcopy()
+                    new_p.cell_id = p.cell_id + count_cells * layer
+                    new_p.exterior_polygon = project_coords(p.exterior_polygon)
+                    new_p.holes = [project_coords(hole) for hole in p.holes]
+                    new_polygons.append(new_p)
+
+                data = Data2D.from_polygon_list(new_polygons)
+
+                value_dict = self.get_value_dict(
+                    "cell_id", data.cell_ids.tolist(), options, caller
+                )
+                data.cell_values = np.array([value_dict[c] for c in data.cell_ids])
+
+                return cache_result(data)
+
         polygons = self.med_interface.compute_2D_data(
             u, v, origin, size_u, size_v, q_tasks, options, caller
         )[0]
@@ -736,7 +824,7 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
         )
         data.cell_values = np.array([value_dict[c] for c in data.cell_ids])
 
-        return data, True
+        return cache_result(data)
 
 
 if __name__ == "__main__":
