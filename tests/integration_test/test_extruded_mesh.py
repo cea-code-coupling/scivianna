@@ -310,6 +310,12 @@ def test_merge_tolerance_closes_gaps():
     from_read_file.read_file("merge_tolerance", 2e-3)
     assert _count_side_faces(from_read_file) == 2 * outer_edges
 
+    # Inputs given once the geometry is built are taken into account
+    default.read_file("merge_tolerance", 2e-3)
+    assert _count_side_faces(default) == 2 * outer_edges
+    default.read_file("z_coords", [0.0, 1.0, 2.0, 3.0])
+    assert _count_side_faces(default) == 3 * outer_edges
+
 
 @pytest.mark.medcoupling
 @pytest.mark.pyvista

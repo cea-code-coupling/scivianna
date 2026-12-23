@@ -149,7 +149,7 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
         merge_tolerance = float(merge_tolerance)
         if not np.isfinite(merge_tolerance) or merge_tolerance < 0:
             raise ValueError(
-                f"merge_tolerance must be a finite positive number, found {merge_tolerance}."
+                f"merge_tolerance must be a finite non-negative number, found {merge_tolerance}."
             )
         return merge_tolerance
 
@@ -170,7 +170,8 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
 
         The MEDCoupling geometry itself is not built here; it is built lazily by
         ``build_medcoupling_geometry`` before the first ``compute_2D_data`` /
-        ``compute_3D_data`` call, once all the inputs are available.
+        ``compute_3D_data`` call, once all the inputs are available. If it was
+        already built, it is built again with the new input on the next call.
 
         Parameters
         ----------
@@ -184,7 +185,7 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
         ------
         ValueError
             If the given file_path is not a supported geometry input label, or if the merge
-            tolerance is not a finite positive number.
+            tolerance is not a finite non-negative number.
         """
         if file_path == "base_polygons":
             self.base_polygons = list(file_label)
@@ -204,6 +205,11 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
                 "Expected one of 'base_polygons', 'z_coords', 'extrusion_vector' or "
                 "'merge_tolerance'."
             )
+
+        # The geometry may have been built from the previous inputs: rebuild it,
+        # with a new MED interface since it caches the computed 2D and 3D data.
+        self.unstructured_mesh = None
+        self.med_interface = MEDInterface()
 
         self.last_computed_frame = {}
         self.data = {}
@@ -370,7 +376,12 @@ class ExtrudedStructuredMesh(Geometry2DPolygon, Geometry3D):
 
         # Triangles thinner than the tolerance may have had two of their nodes
         # merged: they no longer have an area and would give flat 3D cells.
-        # The connectivity is made of (cell type, 3 node ids) rows.
+        # The mesh only contains triangles, its connectivity is made of
+        # (cell type, 3 node ids) rows.
+        if mesh2d.getAllGeoTypes() != [mc.NORM_TRI3]:
+            raise RuntimeError(
+                f"The base mesh must only contain triangles, found types {mesh2d.getAllGeoTypes()}."
+            )
         nodes = np.sort(mesh2d.getNodalConnectivity().toNumPyArray().reshape(-1, 4)[:, 1:], axis=1)
         valid = (nodes[:, 1:] != nodes[:, :-1]).all(axis=1)
 
