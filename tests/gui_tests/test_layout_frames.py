@@ -377,3 +377,22 @@ def test_overlay_buttons():
     assert overlay.figure_height == "calc(100% - 36px)"
     overlay.hide_buttons()
     assert overlay.header_display == "none"
+
+
+def test_range_events(layout, monkeypatch):
+    """The page knows which panels follow the range, a range already displayed is not recomputed"""
+    panel = layout.visualisation_panels["A"]
+    assert not panel.figure.range_events
+    panel.update_event = [UpdateEvent.CLIC, UpdateEvent.RANGE_CHANGE]
+    assert panel.figure.range_events
+
+    calls = []
+    monkeypatch.setattr(panel, "_schedule_recompute", lambda: calls.append(panel.size_u))
+    panel.ranges_callback(0.0, 2.0, 0.0, 1.0)
+    panel.ranges_callback(0.0, 2.0, 0.0, 1.0)
+    assert calls == [2.0]
+    panel.ranges_callback(0.5, 2.5, 0.0, 1.0)
+    assert calls == [2.0, 2.0]
+
+    panel.update_event = UpdateEvent.CLIC
+    assert not panel.figure.range_events

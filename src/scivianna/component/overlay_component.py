@@ -36,6 +36,9 @@ class Overlay(ReactiveHTML):
     narrow_tools = param.String("none")
     """CSS display of the buttons when the frame is narrow and not hovered"""
 
+    range_events = param.Boolean(False)
+    """Whether the panel is recomputed when its range changes (``UpdateEvent.RANGE_CHANGE``)"""
+
     _stylesheets = [
         """
 .scivianna-frame {position: relative; width: 100%; height: 100%; display: flex;
@@ -96,6 +99,11 @@ class Overlay(ReactiveHTML):
             window.removeEventListener("keydown", state.keyHandler);
         if (state.observer)
             state.observer.disconnect();
+        for (const timer of state.timers || [])
+            clearTimeout(timer);
+        if (state.pointerHandler)
+            for (const type of ["pointerdown", "pointerup", "pointercancel"])
+                window.removeEventListener(type, state.pointerHandler, true);
     """,
         "pick": """
         data.picked = data.picked + 1;
@@ -107,6 +115,8 @@ class Overlay(ReactiveHTML):
         #     with the same margin, otherwise the user zoomed and nothing gets hidden.
         # The ranges are computed from the last ones chosen by the user (stored in state.chosen), not
         # from the previous size: a frame given back its size displays what it did.
+        # The new ranges stay in the page until the size is stable and the mouse is released. They are
+        # then sent once to the server, which recomputes the panels updated on a range change.
         "render": """
         const plots = () => {
             const found = [], seen = new Set();
@@ -132,10 +142,17 @@ class Overlay(ReactiveHTML):
             visit(values);
             return [low, high];
         };
+        // An edited range is no longer adapted to a new geometry by Bokeh, unless its flag is kept
+        const assign = (range, start, end, options) => {
+            const interactive = range.have_updated_interactively;
+            range.setv({start, end}, options);
+            range.have_updated_interactively = interactive;
+        };
         const same = (a, b) => Math.abs(a - b) <= 1e-6 * (Math.abs(a) + Math.abs(b));
         // Region that stays visible: the one displayed, or the geometry if it is fully displayed
         const region = (m) => {
             const x = [m.x_range.start, m.x_range.end], y = [m.y_range.start, m.y_range.end];
+            if (data.range_events) return {x, y};
             for (const r of m.renderers) {
                 const columns = r.data_source && r.data_source.data;
                 const get = (n) => columns && (columns.get ? columns.get(n) : columns[n]);
@@ -158,6 +175,9 @@ class Overlay(ReactiveHTML):
             if (!m.match_aspect || !m.inner_width || !m.inner_height) return;
             const xr = m.x_range, yr = m.y_range;
             const now = [xr.start, xr.end, yr.start, yr.end];
+            // The geometry follows the range, so Bokeh must not adapt the range to the geometry
+            if (data.range_events && now.every(isFinite))
+                xr.have_updated_interactively = yr.have_updated_interactively = true;
             const ratio = ((now[1] - now[0]) / m.inner_width) / ((now[3] - now[2]) / m.inner_height);
             if (!isFinite(ratio) || ratio <= 0 || Math.abs(ratio - 1) < 0.002) return;
             let chosen = state.chosen.get(m.id);
@@ -169,8 +189,24 @@ class Overlay(ReactiveHTML):
             const w = scale * m.inner_width / 2, h = scale * m.inner_height / 2;
             chosen.given = [cx - w, cx + w, cy - h, cy + h];
             state.chosen.set(m.id, chosen);
-            xr.setv({start: cx - w, end: cx + w});
-            yr.setv({start: cy - h, end: cy + h});
+            state.unsent.add(m.id);
+            assign(xr, cx - w, cx + w, {sync: false});
+            assign(yr, cy - h, cy + h, {sync: false});
+        };
+        // Bokeh sends the values that change, so the ranges are silently emptied first
+        const send = (plot) => {
+            const m = plot.model, now = [m.x_range, m.y_range].flatMap((r) => [r.start, r.end]);
+            const sent = state.sent.get(m.id);
+            const moved = !sent || !sent.every((value, i) => same(value, now[i]));
+            const recompute = data.range_events && m.match_aspect && now.every(isFinite) && moved;
+            if (!state.unsent.delete(m.id) && !recompute) return;
+            state.sent.set(m.id, now);
+            for (const range of [m.x_range, m.y_range]) {
+                const {start, end} = range;
+                range.setv({start: NaN, end: NaN}, {silent: true, sync: false});
+                assign(range, start, end);
+            }
+            if (recompute) plot.trigger_ranges_update_event();
         };
         const check = () => {
             for (const plot of plots()) {
@@ -185,14 +221,28 @@ class Overlay(ReactiveHTML):
                 restore(m);
             }
         };
-        if (state.observer) state.observer.disconnect();
+        const settle = () => {
+            check();
+            if (!state.pressed) plots().forEach(send);
+        };
         state.chosen = state.chosen || new Map();
+        state.unsent = state.unsent || new Set();
+        state.sent = state.sent || new Map();
+        if (!state.pointerHandler) {
+            state.pointerHandler = (event) => {
+                state.pressed = event.type == "pointerdown";
+                if (!state.pressed && state.unsent.size) state.timers.push(setTimeout(settle, 50));
+            };
+            for (const type of ["pointerdown", "pointerup", "pointercancel"])
+                window.addEventListener(type, state.pointerHandler, true);
+        }
+        if (state.observer) state.observer.disconnect();
         state.observer = new ResizeObserver(() => {
             cancelAnimationFrame(state.frame);
             state.frame = requestAnimationFrame(check);
             // Once the size is stable, for a plot which was not ready
             for (const timer of state.timers || []) clearTimeout(timer);
-            state.timers = [150, 700].map((delay) => setTimeout(check, delay));
+            state.timers = [150, 700].map((delay) => setTimeout(settle, delay));
         });
         state.observer.observe(figure);
     """,
