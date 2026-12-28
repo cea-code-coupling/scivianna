@@ -100,11 +100,13 @@ class Overlay(ReactiveHTML):
         "pick": """
         data.picked = data.picked + 1;
     """,
-        # Each time the size of the figure changes:
-        #   - Bokeh may miss a change of height, then the plot is laid out again
-        #   - a plot keeps its ranges in a frame of another shape, so it is stretched. Its center is
-        #     kept, and both axes get the same scale. If the whole geometry was visible, it is fitted
-        #     in the new frame, otherwise the user zoomed and nothing gets hidden.
+        # While the size of the figure changes:
+        #   - Bokeh lays its plots out once the size is stable, they are laid out on each frame
+        #   - a plot keeps its ranges in a frame of another shape, so it is stretched. Both axes get
+        #     the same scale, around the same center. If the whole geometry was visible it still is,
+        #     with the same margin, otherwise the user zoomed and nothing gets hidden.
+        # The ranges are computed from the last ones chosen by the user (stored in state.chosen), not
+        # from the previous size: a frame given back its size displays what it did.
         "render": """
         const plots = () => {
             const found = [], seen = new Set();
@@ -130,29 +132,45 @@ class Overlay(ReactiveHTML):
             visit(values);
             return [low, high];
         };
-        const restore = (m) => {
-            if (!m.match_aspect || !m.inner_width || !m.inner_height) return;
-            let x = [m.x_range.start, m.x_range.end], y = [m.y_range.start, m.y_range.end];
-            const ratio = ((x[1] - x[0]) / m.inner_width) / ((y[1] - y[0]) / m.inner_height);
-            if (!isFinite(ratio) || ratio <= 0 || Math.abs(ratio - 1) < 0.01) return;
+        const same = (a, b) => Math.abs(a - b) <= 1e-6 * (Math.abs(a) + Math.abs(b));
+        // Region that stays visible: the one displayed, or the geometry if it is fully displayed
+        const region = (m) => {
+            const x = [m.x_range.start, m.x_range.end], y = [m.y_range.start, m.y_range.end];
             for (const r of m.renderers) {
                 const columns = r.data_source && r.data_source.data;
                 const get = (n) => columns && (columns.get ? columns.get(n) : columns[n]);
                 if (!get("xs") || !get("ys")) continue;
                 const dx = extent(get("xs")), dy = extent(get("ys"));
                 if (!isFinite(dx[0]) || !isFinite(dy[0])) break;
+                const margin = Math.min(
+                    ((x[1] - x[0]) / (dx[1] - dx[0]) - 1) / 2,
+                    ((y[1] - y[0]) / (dy[1] - dy[0]) - 1) / 2,
+                );
                 if (dx[0] >= x[0] && dx[1] <= x[1] && dy[0] >= y[0] && dy[1] <= y[1]) {
-                    const px = 0.02 * (dx[1] - dx[0]), py = 0.02 * (dy[1] - dy[0]);
-                    x = [dx[0] - px, dx[1] + px];
-                    y = [dy[0] - py, dy[1] + py];
+                    const px = margin * (dx[1] - dx[0]), py = margin * (dy[1] - dy[0]);
+                    return {x: [dx[0] - px, dx[1] + px], y: [dy[0] - py, dy[1] + py]};
                 }
                 break;
             }
+            return {x, y};
+        };
+        const restore = (m) => {
+            if (!m.match_aspect || !m.inner_width || !m.inner_height) return;
+            const xr = m.x_range, yr = m.y_range;
+            const now = [xr.start, xr.end, yr.start, yr.end];
+            const ratio = ((now[1] - now[0]) / m.inner_width) / ((now[3] - now[2]) / m.inner_height);
+            if (!isFinite(ratio) || ratio <= 0 || Math.abs(ratio - 1) < 0.002) return;
+            let chosen = state.chosen.get(m.id);
+            if (!chosen || !chosen.given.every((value, i) => same(value, now[i])))
+                chosen = region(m);
+            const {x, y} = chosen;
             const scale = Math.max((x[1] - x[0]) / m.inner_width, (y[1] - y[0]) / m.inner_height);
             const cx = (x[0] + x[1]) / 2, cy = (y[0] + y[1]) / 2;
             const w = scale * m.inner_width / 2, h = scale * m.inner_height / 2;
-            m.x_range.setv({start: cx - w, end: cx + w});
-            m.y_range.setv({start: cy - h, end: cy + h});
+            chosen.given = [cx - w, cx + w, cy - h, cy + h];
+            state.chosen.set(m.id, chosen);
+            xr.setv({start: cx - w, end: cx + w});
+            yr.setv({start: cy - h, end: cy + h});
         };
         const check = () => {
             for (const plot of plots()) {
@@ -164,13 +182,17 @@ class Overlay(ReactiveHTML):
                 if (events) events.style.outline = "none";
                 if (Math.abs(box.height - m.outer_height) > 1 || Math.abs(box.width - m.outer_width) > 1)
                     plot.compute_layout();
-                setTimeout(() => restore(m), 50);
+                restore(m);
             }
         };
         if (state.observer) state.observer.disconnect();
+        state.chosen = state.chosen || new Map();
         state.observer = new ResizeObserver(() => {
+            cancelAnimationFrame(state.frame);
+            state.frame = requestAnimationFrame(check);
+            // Once the size is stable, for a plot which was not ready
             for (const timer of state.timers || []) clearTimeout(timer);
-            state.timers = [100, 700].map((delay) => setTimeout(check, delay));
+            state.timers = [150, 700].map((delay) => setTimeout(check, delay));
         });
         state.observer.observe(figure);
     """,
