@@ -1,13 +1,14 @@
 """GridStackLayout - layout arranging visualization panels on a resizable grid."""
 
-import functools
 from pathlib import Path
 from typing import Dict, List, Tuple, Type, Union
 
 import holoviews as hv
 import panel as pn
 
+from scivianna import theme
 from scivianna.component.gridstack_component import CustomGridStack
+from scivianna.component.tool_widgets import switch
 from scivianna.interface.generic_interface import GenericInterface
 from scivianna.layout.generic_layout import GenericLayout
 from scivianna.panel.visualisation_panel import ComputeSlave, VisualizationPanel
@@ -79,7 +80,7 @@ class GridStackLayout(GenericLayout):
         """
             Allow resize frames check box
         """
-        self.allow_resize_box = pn.widgets.Checkbox(label="Allow frames resize", value=False)
+        self.allow_resize_box = switch("Allow frames resize")
 
         def enable_disable_resize(event):
             """Re-enables or disables figure panning when the resize checkbox changes."""
@@ -101,42 +102,12 @@ class GridStackLayout(GenericLayout):
         self.make_grid_stack()
         self.enable_disable_pan()
 
+        self.main_frame.styles = {"background": theme.colors["chrome"]}
         self.layout_extension.add_widget(self.allow_resize_box)
 
-    @pn.io.hold()
-    def change_code_interface(self, event):
-        """Replaces the current panel with one linked to the new code interface and rebuilds the grid.
-
-        Parameters
-        ----------
-        event : Any
-            Event to make the function linkable to the gridstack
-        """
-        super().change_code_interface(event)
-
-        self.make_grid_stack()
-        self.change_current_frame(None)
-
-    @pn.io.hold()
-    def change_current_frame(self, *args, **kwargs):
-        """Swap the the active panel
-
-        Parameters
-        ----------
-        event : Any
-            Event to make the function linkable to the gridstack
-        """
-        super().change_current_frame(*args, **kwargs)
-        current_frame = self.current_frame
-        if self.bounds_x[current_frame][1] - self.bounds_x[current_frame][0] > 1:
-            self.layout_extension.duplicate_horizontally_button.disabled = False
-        else:
-            self.layout_extension.duplicate_horizontally_button.disabled = True
-
-        if self.bounds_y[current_frame][1] - self.bounds_y[current_frame][0] > 1:
-            self.layout_extension.duplicate_horizontally_button.disabled = False
-        else:
-            self.layout_extension.duplicate_horizontally_button.disabled = True
+    def _named_contents(self) -> List[Dict]:
+        """Returns the dictionaries whose keys are the panel names"""
+        return [*super()._named_contents(), self.bounds_x, self.bounds_y]
 
     def get_grid(self) -> CustomGridStack:
         """Returns the gridstack object
@@ -253,8 +224,6 @@ class GridStackLayout(GenericLayout):
 
             new_frame = self.visualisation_panels[current_frame].duplicate()
 
-            new_frame.figure.show_buttons()
-
             while new_frame.panel_name in self.visualisation_panels:
                 new_frame.rename(new_frame.get_new_name())
 
@@ -277,6 +246,7 @@ class GridStackLayout(GenericLayout):
                     panel_name
                 ].duplicate(keep_name=True)
 
+                self.unregister_panel(panel_name)
                 self.register_panel(new_visualisation_panels[panel_name])
 
             self.visualisation_panels = new_visualisation_panels
@@ -299,7 +269,6 @@ class GridStackLayout(GenericLayout):
         # ]
 
         self.set_to_frame(self.current_frame)
-        self.change_current_frame()
 
     def save_to_zip(self, file_path: Union[str, Path], include_files: bool = True) -> Path:
         """

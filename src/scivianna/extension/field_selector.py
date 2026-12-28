@@ -14,6 +14,16 @@ import panel as pn
 import panel_material_ui as pmui
 
 from scivianna.constants import OUTSIDE
+from scivianna import theme
+from scivianna.component.tool_widgets import (
+    action_button,
+    caption,
+    compact,
+    fields_row,
+    segmented,
+    settings_column,
+    text_html,
+)
 from scivianna.data.data2d import Data2D
 from scivianna.data.data3d import Data3D
 from scivianna.enums import VisualizationMode
@@ -430,6 +440,8 @@ def set_graph_colors_list(
 class FieldSelector(Extension):
     """Extension used to select the displayed field and edit its colors."""
 
+    short_title = "Colors"
+
     def __init__(self, slave: "ComputeSlave", plotter: Plotter2D, panel: "VisualizationPanel"):
         """Constructor of the extension, saves the slave and the panel
 
@@ -652,6 +664,16 @@ If a color bar is used, you can decide to center it on zero.
             else:
                 raise TypeError(f"Field selector received a data type {type(data)}, only Data2D and DataGraph are implemented")
 
+        if self.log_scale.value and not self.is_log_possible(data):
+            if pn.state.notifications is not None:
+                pn.state.notifications.error(
+                    "This field has zero or negative values: the scale is set back to linear.",
+                    duration=5000,
+                )
+                self._restoring = True
+                self.log_scale.value = False
+                self._restoring = False
+
         min_val, min_max = set_colors_list(
             data,
             self.slave,
@@ -691,6 +713,59 @@ If a color bar is used, you can decide to center it on zero.
         else:
             self.plotter.update_colorbar(False, (None, None))
 
+    def is_log_possible(self, data: Data2D) -> bool:
+        """Tells whether the values can be displayed with a logarithmic scale
+
+        Parameters
+        ----------
+        data : Data2D
+            Data to display
+
+        Returns
+        -------
+        bool
+            All the values are positive, or the field is not colored from its values
+        """
+        if (
+            self.slave.get_label_coloring_mode(self.field_color_selector.value)
+            != VisualizationMode.FROM_VALUE
+        ):
+            return True
+        if self.min_activated.value and self.min_value.value is not None:
+            return self.min_value.value > 0
+        values = np.array(data.cell_values).astype(float)
+        values = values[~np.isnan(values)]
+        return len(values) == 0 or values.min() > 0
+
+    def _make_scale_choice(self) -> pmui.RadioButtonGroup:
+        """Returns the choice of scale, linked to the log scale and centered color map ticks"""
+
+        def current_scale() -> str:
+            if self.center_colormap_on_zero_tick.value:
+                return "Around 0"
+            return "Log" if self.log_scale.value else "Linear"
+
+        scale = segmented(["Linear", "Log", "Around 0"], current_scale())
+
+        def edit_ticks(event):
+            if event.new is None or event.new == current_scale():
+                return
+            # Both ticks may change, the plot is updated once
+            restoring, self._restoring = self._restoring, True
+            self.log_scale.value = event.new == "Log"
+            self.center_colormap_on_zero_tick.value = event.new == "Around 0"
+            self._restoring = restoring
+            self.trigger_update()
+
+        def edit_scale(*_):
+            if not self._restoring or scale.value != current_scale():
+                scale.value = current_scale()
+
+        scale.param.watch(edit_ticks, "value")
+        self.log_scale.param.watch(edit_scale, "value")
+        self.center_colormap_on_zero_tick.param.watch(edit_scale, "value")
+        return scale
+
     def make_gui(
         self,
     ) -> pn.viewable.Viewable:
@@ -701,14 +776,76 @@ If a color bar is used, you can decide to center it on zero.
         pn.viewable.Viewable
             Viewable to display in the extension tab
         """
-        return pn.Column(
+        self.field_color_selector.param.update(
+            label="Field", width=theme.TOOL_WIDTH, margin=theme.margins(6, 4)
+        )
+        self.color_map_selector.param.update(
+            swatch_width=170, width=theme.TOOL_WIDTH, margin=theme.margins(0, 4)
+        )
+
+        # Fields with a text value have no scale, but the colors given to each text can change
+        shuffle_button = action_button("Shuffle colors", visible=self.coloring_seed.visible)
+        self.coloring_seed.param.watch(
+            lambda event: shuffle_button.param.update(visible=event.new), "visible"
+        )
+
+        def shuffle_colors(_):
+            self.coloring_seed.value = randint(0, 1000000)
+
+        shuffle_button.on_click(shuffle_colors)
+
+        half_width = (theme.TOOL_WIDTH - 10) // 2
+        range_column = pn.Column(
+            caption("Scale"),
+            self._make_scale_choice(),
+            caption("Range"),
+            fields_row(compact(self.min_value, "Min"), compact(self.max_value, "Max")),
+            fields_row(
+                *[
+                    pmui.Switch.from_param(tick.param.value, label="Fixed", width=half_width, margin=0)
+                    for tick in (self.min_activated, self.max_activated)
+                ]
+            ),
+            margin=0,
+            visible=self.force_range_column.visible,
+        )
+        self.force_range_column.param.watch(
+            lambda event: range_column.param.update(visible=event.new), "visible"
+        )
+
+        border_slider = pmui.IntSlider(
+            label="",
+            start=-255,
+            end=255,
+            step=5,
+            value=self.edge_offset.value,
+            show_value=False,
+            width=theme.TOOL_WIDTH - 16,
+            margin=(0, 20),
+        )
+        border_slider.param.watch(
+            lambda event: self.edge_offset.param.update(value=event.new), "value_throttled"
+        )
+        self.edge_offset.param.watch(
+            lambda event: border_slider.param.update(value=event.new), "value"
+        )
+        border_ends = pn.Row(
+            pn.pane.HTML(text_html("Darker"), margin=0),
+            pn.layout.HSpacer(),
+            pn.pane.HTML(text_html("Lighter"), margin=0),
+            width=theme.TOOL_WIDTH,
+            margin=theme.margins(0, 0),
+        )
+
+        return settings_column(
             self.field_color_selector,
+            caption("Color map"),
             self.color_map_selector,
-            self.coloring_seed,
-            self.center_colormap_on_zero_tick,
-            self.log_scale,
-            self.force_range_column,
-            self.edge_offset_column,
+            shuffle_button,
+            range_column,
+            caption("Cell borders"),
+            border_slider,
+            border_ends,
         )
 
     def on_field_change(self, field_name: str):

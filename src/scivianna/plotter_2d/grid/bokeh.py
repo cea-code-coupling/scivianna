@@ -26,6 +26,7 @@ from bokeh.models import (
 from bokeh.plotting import figure as Figure
 from bokeh.plotting import output_file, save
 
+from scivianna import theme
 from scivianna.constants import CELL_NAMES, CELL_VALUES, GEOMETRY, GRID, XS, YS
 from scivianna.data.data2d import Data2D
 from scivianna.plotter_2d.generic_plotter import Plotter2D
@@ -257,6 +258,7 @@ class Bokeh2DGridPlotter(Plotter2D):
         )
 
         self.figure.add_layout(self.figure_color_bar, "right")
+        theme.style_figure(self.figure, self.figure_color_bar)
 
         # This is a massive hack, too lazy to do it the right way !
         zoom_tool = [

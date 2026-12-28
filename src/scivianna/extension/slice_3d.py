@@ -36,6 +36,8 @@ class Slice3D(Extension):
     Works with both Panel3D and Panel2D (when using VTK backend).
     """
 
+    short_title = "3D view"
+
     def __init__(self, slave: "ComputeSlave", plotter: Union["Plotter3D", "VTK2DPolygonPlotter"], panel: Union["Panel3D", "Panel2D"]):
         """Constructor of the slice 3D extension.
 

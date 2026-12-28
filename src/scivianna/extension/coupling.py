@@ -22,6 +22,8 @@ if TYPE_CHECKING:
 class CouplingExtension(Extension, param.Parameterized):
     """Extension to start coupling simulations."""
 
+    short_title = "Time"
+
     show_play_button = param.Boolean(default=False, doc="Show/hide the play button")
 
     def __init__(

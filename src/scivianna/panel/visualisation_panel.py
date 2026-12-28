@@ -5,17 +5,18 @@ This module provides the abstract base class for all visualization panels,
 defining the common interface and lifecycle methods.
 """
 
-from pathlib import Path
+import html
 from typing import Callable, Dict, List, Optional, Tuple, Type, Union
 
 import panel as pn
 import panel_material_ui as pmui
 
-import scivianna
+from scivianna import theme
 from scivianna.component.overlay_component import Overlay
 from scivianna.data.data_container import DataContainer
 from scivianna.enums import PanelType, UpdateEvent
 from scivianna.extension.extension import Extension
+from scivianna.icon import get_icon
 from scivianna.utils import shared_models
 from scivianna.interface.generic_interface import Geometry2D
 from scivianna.logging_config import get_logger
@@ -96,6 +97,9 @@ class VisualizationPanel(pn.viewable.Viewer):
         self.slave = slave
         self.slave.allow_errors = True
 
+        self.file_load_callback: Callable = None
+        """Function to call when a file is loaded from the panel"""
+
         self.update_polygons = False
         """Need to update the data at the next async call"""
         self.field_change_callback: Callable = None
@@ -140,26 +144,10 @@ class VisualizationPanel(pn.viewable.Viewer):
                 e.from_json(ext, extension_jsons[e])
             self.extensions.append(ext)
 
-        self.gui = GUI(self.extensions)
+        self.gui = GUI(self.extensions, self.panel_name)
         self.gui_panel = self.gui.make_panel()
 
-        self.button = pmui.IconButton(
-            icon=(Path(scivianna.__file__).parent / "icon" / "settings_applications.svg")
-            .read_text()
-            .strip(),
-            icon_size="1em",
-            margin=0,
-        )
-        self.title_typo = pmui.Typography("**" + self.panel_name + "**", margin=0)
-
-        self.figure = Overlay(
-            figure=self.plotter.make_panel(),
-            button=self.button,
-            title=self.title_typo,
-            sizing_mode="stretch_both",
-            styles={"border": "2px solid lightgray"},
-        )
-        self.figure.hide_buttons()
+        self._make_frame(self.plotter.make_panel())
 
         pn.io.push_notebook(self.figure)
 
@@ -172,7 +160,98 @@ class VisualizationPanel(pn.viewable.Viewer):
             self.provide_on_clic_callback(extension.on_mouse_clic)
             self.provide_on_mouse_move_callback(extension.on_mouse_move)
 
+    def _make_frame(self, content: pn.viewable.Viewable):
+        """Builds the frame of the panel: a line with its name and its buttons, above its content.
+
+        The name line is hidden until a layout shows it.
+
+        Parameters
+        ----------
+        content : pn.viewable.Viewable
+            Object displayed in the frame
+        """
+        self.title_typo = pmui.Typography("", margin=0)
+        self.field_typo = pmui.Typography("", margin=0, sx={"color": theme.colors["muted"]})
+
+        self.view_buttons: Dict[str, pmui.IconButton] = {
+            name: pmui.IconButton(
+                icon=get_icon(icon),
+                size="15px",
+                width=26,
+                height=26,
+                margin=0,
+                description=description,
+                visible=False,
+            )
+            for name, icon, description in (
+                ("split_right", "view-split-right", "Split right"),
+                ("split_below", "view-split-below", "Split below"),
+                ("enlarge", "view-enlarge", "Enlarge"),
+                ("close", "view-close", "Close view"),
+            )
+        }
+        """Buttons of the name line, the layouts supporting these actions display them"""
+
+        tools = pn.Row(*self.view_buttons.values(), margin=0, styles={"gap": "2px"})
+        theme.dress(pn.Row(self.title_typo, self.field_typo, tools))
+
+        self.figure = Overlay(
+            figure=content,
+            title=self.title_typo,
+            subtitle=self.field_typo,
+            tools=tools,
+            line_color=theme.colors["line"],
+            sizing_mode="stretch_both",
+        )
+        self.figure.hide_buttons()
+        self.outline_color(None)
+        self.update_title()
+
         self.figure.param.watch(self.key_pressed, "key")
+
+    def field_label(self) -> str:
+        """Returns the text displayed next to the panel name
+
+        Returns
+        -------
+        str
+            Displayed field
+        """
+        return str(getattr(self, "displayed_field", None) or "")
+
+    def update_title(self):
+        """Updates the panel name and the displayed field in the name line"""
+        field = self.field_label()
+        self.title_typo.object = f"**{html.escape(self.panel_name)}**"
+        self.field_typo.object = html.escape(field)
+        self.figure.full_title = f"{self.panel_name} - {field}" if field else self.panel_name
+
+    def update_view_buttons(self, visible: List[str], selected: bool, enlarged: bool = False):
+        """Updates the buttons of the name line
+
+        Parameters
+        ----------
+        visible : List[str]
+            Names of the buttons to display
+        selected : bool
+            The panel is the selected one, its buttons are brighter
+        enlarged : bool
+            The panel is the only one displayed
+        """
+        for name, button in self.view_buttons.items():
+            button.visible = name in visible
+            button.sx = {
+                "color": theme.colors["text" if selected else "muted"],
+                "opacity": 1 if selected else 0.55,
+                "padding": "4px",
+                "borderRadius": "5px",
+                "&:hover": {"opacity": 1, "backgroundColor": theme.colors["line"]},
+            }
+        self.view_buttons["enlarge"].param.update(
+            icon=get_icon("view-reduce" if enlarged else "view-enlarge"),
+            description="Show all views" if enlarged else "Enlarge",
+        )
+        self.figure.narrow_tools = "block" if selected else "none"
 
     def key_pressed(self, *events):
         """Callback function triggered when a key is pressed in the overlay component.
@@ -261,6 +340,17 @@ class VisualizationPanel(pn.viewable.Viewer):
         """
         self.field_change_callback = callback
 
+    def provide_file_load_callback(self, callback: Callable):
+        """Stores a function to call when the user loaded a file from this panel.
+        Functions arguments are the panel, the file path, and the file label.
+
+        Parameters
+        ----------
+        callback : Callable
+            Function to call.
+        """
+        self.file_load_callback = callback
+
     def provide_on_axes_change_callback(self, callback: Callable):
         """Stores a function to call everytime the axes are changed.
         the functions takes a two numpy arrays and three floats (axes, and umin, vmin, w).
@@ -304,18 +394,18 @@ class VisualizationPanel(pn.viewable.Viewer):
         """
         raise NotImplementedError()
 
-    def outline_color(self, color: str = "lightgray"):
+    def outline_color(self, color: Optional[str] = "lightgray"):
         """Sets the color of the outlined plot
 
         Parameters
         ----------
-        color : str
-            HTML color
+        color : Optional[str]
+            HTML color, None for the default one
         """
-        if color is None:
-            self.figure.styles = {"border": "0px solid lightgray"}
-        else:
-            self.figure.styles = {"border": f"2px solid {color}"}
+        styles = theme.frame_styles(selected=False)
+        if color is not None:
+            styles["border"] = f"1px solid {color}"
+        self.figure.styles = styles
 
     def __panel__(
         self,
@@ -332,7 +422,8 @@ class VisualizationPanel(pn.viewable.Viewer):
             New name
         """
         self.panel_name = name
-        self.title_typo.object = f"## {name}"
+        self.gui.set_subject(name)
+        self.update_title()
 
     def get_new_name(self) -> str:
         """Returns an new name iterating on the current one

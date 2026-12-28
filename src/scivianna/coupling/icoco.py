@@ -359,9 +359,9 @@ class LayoutProblem(Problem):
         # Wait for all client connections to disconnect before stopping the server
         self.wait_for_disconnect()
 
-        for panel in self.layout.visualisation_panels.values():
-            logger.info("Terminating panel: %s", panel.panel_name)
-            panel.get_slave().terminate()
+        for slave in self.layout.slaves:
+            logger.info("Terminating slave: %s", slave.code_interface.__name__)
+            slave.terminate()
 
         self.server.stop()
 

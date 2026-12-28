@@ -7,7 +7,9 @@ from typing import TYPE_CHECKING, Dict
 
 import panel as pn
 
+from scivianna import theme
 from scivianna.component.server_file_browser import ServerFileBrowser
+from scivianna.component.tool_widgets import caption, settings_column, text_html
 from scivianna.constants import GEOMETRY
 from scivianna.extension.extension import Extension
 from scivianna.icon import get_icon
@@ -20,6 +22,8 @@ if TYPE_CHECKING:
 
 class FileLoader(Extension):
     """Extension to load files and send them to the slave."""
+
+    short_title = "Files"
 
     def __init__(self, slave: "ComputeSlave", plotter: Plotter2D, panel: "VisualizationPanel"):
         """Constructor of the extension, saves the slave and the panel
@@ -67,6 +71,8 @@ The file loader extension lets you browse files on the server file system to pro
                 self.slave.read_file(file_path, browser_name)
 
                 self.panel.trigger_on_file_load(file_path, browser_name)
+                if self.panel.file_load_callback is not None:
+                    self.panel.file_load_callback(self.panel, file_path, browser_name)
 
         file_input_list = self.slave.get_file_input_list()
 
@@ -84,12 +90,46 @@ The file loader extension lets you browse files on the server file system to pro
                 functools.partial(load_file, browser_name=name), "selected_file"
             )
 
+        self.loaded_names: Dict[str, pn.pane.HTML] = {
+            name: pn.pane.HTML("", margin=theme.margins(2, 2), width=theme.TOOL_WIDTH)
+            for name in self.file_browsers
+        }
+        """Text displaying the loaded file, for each file type"""
+        self.update_loaded_names()
+
         self.file_loader_list = []
-        for fi in self.file_browsers:
-            self.file_loader_list.append(
-                pn.pane.Markdown(f"{fi} file browser", margin=(0, 0, 0, 0))
+        for name, browser in self.file_browsers.items():
+            browser.select.param.update(
+                label="Browse the server", width=theme.TOOL_WIDTH, margin=theme.margins(8, 4)
             )
-            self.file_loader_list.append(self.file_browsers[fi])
+            self.file_loader_list += [caption(str(name), 12), self.loaded_names[name], browser]
+
+    def update_loaded_names(self):
+        """Displays the name of the last file of each type read by the slave"""
+        for name, pane in self.loaded_names.items():
+            files = [Path(str(path)).name for path, label in self.slave.file_read if label == name]
+            content = text_html(
+                files[-1] if files else "Nothing loaded",
+                color="text" if files else "muted",
+                size=13,
+                weight=550 if files else 400,
+            )
+            pane.object = (
+                f"<div style='padding:9px 12px;border-radius:{theme.RADIUS};"
+                f"background:{theme.colors['field']}'>{content}</div>"
+            )
+
+    def on_file_load(self, file_path: str, file_key: str):
+        """Displays the name of the new file
+
+        Parameters
+        ----------
+        file_path : str
+            Path of the loaded file
+        file_key : str
+            Key associated to the loaded file
+        """
+        self.update_loaded_names()
 
     def make_gui(
         self,
@@ -101,10 +141,7 @@ The file loader extension lets you browse files on the server file system to pro
         pn.viewable.Viewable
             Viewable to display in the extension tab
         """
-        return pn.Column(
-            *self.file_loader_list,
-            margin=(0, 0, 10, 10),
-        )
+        return settings_column(*self.file_loader_list)
 
     def to_json(self) -> dict:
         """Returns a dictionary with the information required to rebuild the extension.

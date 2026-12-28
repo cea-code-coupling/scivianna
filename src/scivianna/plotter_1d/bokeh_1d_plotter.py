@@ -5,10 +5,11 @@ from typing import Dict, List, Tuple
 import numpy as np
 import pandas as pd
 import panel as pn
-from bokeh.models import ColumnDataSource, GlyphRenderer, HoverTool
+from bokeh.models import ColumnDataSource, GlyphRenderer, HoverTool, Legend
 from bokeh.palettes import Viridis11 as palette
 from bokeh.plotting import figure
 
+from scivianna import theme
 from scivianna.plotter_1d.generic_plotter import Plotter1D
 
 
@@ -36,7 +37,6 @@ class BokehPlotter1D(Plotter1D):
             name="Plot",
             sizing_mode="stretch_both",
             margin=0,
-            styles={"border": "2px solid lightgray"},
         )
 
     # -------------------------------------------------------------------------
@@ -60,6 +60,10 @@ class BokehPlotter1D(Plotter1D):
         self.hover = HoverTool(tooltips="$name: (@x, @y)")
         """Tool defining the hovered label"""
         self.fig.add_tools(self.hover)
+
+        # The legend must exist before the curves: Bokeh can not add it to a displayed figure
+        self.fig.add_layout(Legend())
+        theme.style_figure(self.fig)
 
     def _add_renderer(self, name: str):
         """Add a line renderer to the figure for the given plot name."""

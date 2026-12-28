@@ -292,6 +292,8 @@ class Panel3D(VisualizationPanel):
         else:
             new_visualiser.update_event = self.update_event
 
+        new_visualiser.sync_field = self.sync_field
+
         new_visualiser.set_field(self.displayed_field)
         new_visualiser.set_colormap(self.colormap)
 
@@ -373,6 +375,7 @@ class Panel3D(VisualizationPanel):
                 )
 
             self.displayed_field = field_name
+            self.update_title()
 
             for extension in self.extensions:
                 extension.on_field_change(field_name)

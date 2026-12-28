@@ -548,6 +548,11 @@ class Panel2D(VisualizationPanel):
         else:
             new_visualiser.update_event = self.update_event
 
+        new_visualiser.sync_field = self.sync_field
+
+        new_visualiser.set_coordinates(
+            u=self.u, v=self.v, origin=self.origin, size_u=self.size_u, size_v=self.size_v
+        )
         new_visualiser.set_field(self.displayed_field)
         new_visualiser.set_colormap(self.colormap)
 
@@ -737,6 +742,7 @@ class Panel2D(VisualizationPanel):
                 )
 
             self.displayed_field = field_name
+            self.update_title()
 
             # Reseting indexes to prevent weird edges
             if pn.state.curdoc is not None:

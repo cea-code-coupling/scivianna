@@ -224,7 +224,7 @@ class CountryTimeSeriesInterface(ValueAtLocation, Value1DAtLocation, DataFrameIn
         List[Tuple[str, str]]
             List of (file label, description)
         """
-        return [("csv", "CSV data file")] if hasattr(self, "df") else []
+        return [("csv", "CSV data file")]
 
     def save(self, file_path: Path, include_files: bool):
         """Pickle saves the slave content to a file.

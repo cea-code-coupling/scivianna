@@ -248,6 +248,12 @@ class Panel1D(VisualizationPanel):
         else:
             # A set field was probably called before opening the gui
             self.visible_fields_list = fields
+        self._title_fields = fields
+        self.update_title()
+
+    def field_label(self) -> str:
+        """Returns the text displayed next to the panel name"""
+        return ", ".join(getattr(self, "_title_fields", None) or getattr(self, "visible_fields_list", []))
 
     def provide_field_change_callback(self, callback: Callable):
         """Stores a function to call everytime the displayed field is changed.

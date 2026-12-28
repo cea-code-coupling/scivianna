@@ -11,6 +11,7 @@ import panel as pn
 import panel_material_ui as pmui
 
 import scivianna
+from scivianna.component.tool_widgets import note
 from scivianna.data.data2d import Data2D
 from scivianna.data.data3d import Data3D
 from scivianna.extension.extension import Extension
@@ -27,6 +28,8 @@ if TYPE_CHECKING:
 
 class AIAssistant(Extension):
     """Extension providing AI-assisted code generation to edit the plot cell colors."""
+
+    short_title = "Assistant"
 
     def __init__(self, slave: ComputeSlave, plotter: Plotter2D, panel: "VisualizationPanel"):
         """Constructor of the extension, saves the slave and the panel
@@ -165,7 +168,13 @@ The AI assistant allows you to edit the plot cells colors based on its values. A
 Agent not loaded, received error :
 *{e}*
 """
-            self.agent_row = pn.Row(self.description)
+            message = f"The assistant is not available: {e}"
+            if isinstance(e, ImportError):
+                message = (
+                    "The assistant is not installed. Add it with "
+                    "pip install scivianna[agent], then restart."
+                )
+            self.agent_row = pn.Row(note(message))
             self.has_agent = False
 
     def make_gui(
