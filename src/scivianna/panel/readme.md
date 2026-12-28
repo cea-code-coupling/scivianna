@@ -44,6 +44,7 @@ The `VisualizationPanel` is the base class for all visualization panels:
 | `set_field(field_name)` | Change displayed field |
 | `set_colormap(colormap)` | Change color map |
 | `outline_color(color)` | Set border color |
+| `update_title()` | Refresh the name and the field displayed above the plot |
 | `provide_on_clic_callback(fn)` | Register click handler |
 | `provide_on_mouse_move_callback(fn)` | Register mouse move handler |
 | `recompute_at(position, cell_id)` | Trigger recompute at location |

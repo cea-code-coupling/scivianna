@@ -27,10 +27,12 @@ Extensions are modular components that can be:
 - Serialized and restored with panel state
 - Triggered by user interactions or events
 
+The tool name displayed on the rail is the `short_title` of the extension, or its `title` if empty. `scivianna.component.tool_widgets` provides the building blocks used by the built-in tools.
+
 ## Built-in Extensions
 
 ### Layout Extension (`layout.py`)
-Manages panel arrangement, frame switching, and interface selection.
+Map of the window and selected view: name, slave, panel type, links to the other views. New slaves are created from here.
 
 ### Coupling Extension (`coupling.py`)
 Provides time management widget and play/pause controls for coupled simulations.

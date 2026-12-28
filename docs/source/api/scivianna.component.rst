@@ -39,6 +39,14 @@ scivianna.component.splitjs\_component module
    :undoc-members:
    :show-inheritance:
 
+scivianna.component.tool\_widgets module
+----------------------------------------
+
+.. automodule:: scivianna.component.tool_widgets
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 Module contents
 ---------------
 
