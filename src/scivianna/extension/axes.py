@@ -1,15 +1,25 @@
 """Extension to customize the 2D plot axes: direction vectors, origin and slice size."""
 
-from typing import TYPE_CHECKING, Tuple
+from typing import TYPE_CHECKING, Optional, Tuple
 
 import numpy as np
 import panel as pn
 import panel_material_ui as pmui
 
 import scivianna.utils
+from scivianna.component.tool_widgets import (
+    action_button,
+    caption,
+    compact,
+    fields_row,
+    segmented,
+    settings_column,
+    switch,
+)
 from scivianna.enums import GeometryType
 from scivianna.extension.extension import Extension
 from scivianna.plotter_2d.generic_plotter import Plotter2D
+from scivianna.theme import margins
 
 if TYPE_CHECKING:
     from scivianna.panel.visualisation_panel import VisualizationPanel
@@ -42,6 +52,8 @@ icon_svg = """
 
 class Axes(Extension):
     """Extension to customize the 2D plot axes: direction vectors, origin and slice size."""
+
+    short_title = "Slice"
 
     def __init__(self, slave: "ComputeSlave", plotter: Plotter2D, panel: "VisualizationPanel"):
         """Constructor of the extension, saves the slave and the panel
@@ -330,6 +342,10 @@ The following keys are binded:
         )
         self.update_widgets_visibility()
 
+    def flip_horizontal_axis(self, *args):
+        """Displays the other side of the slice: the horizontal axis changes direction"""
+        self.panel.set_coordinates(u=[-e for e in self.panel.u], v=self.panel.v)
+
     @pn.io.hold()
     def toggle_axis_visibility(self, *args, **kwargs):
         """Hides and shows the figure axis
@@ -356,15 +372,107 @@ The following keys are binded:
         pn.viewable.Viewable
             Viewable to display in the extension tab
         """
-        return pmui.Column(
-            pmui.Typography("Hide/show axis"),
-            self.recompute_button,
-            self.hide_show_button,
-            self.origin_card,
-            self.bounds_card,
-            self.axes_card,
-            margin=0,
+        origin_row = fields_row(
+            compact(self.origin_x_inp, "x"),
+            compact(self.origin_y_inp, "y"),
+            compact(self.origin_z_inp, "z"),
         )
+        size_column = pn.Column(
+            caption("Size"),
+            fields_row(compact(self.size_u_inp, "Width"), compact(self.size_v_inp, "Height")),
+            margin=0,
+            visible=self.bounds_card.visible,
+        )
+        self.bounds_card.param.watch(
+            lambda event: size_column.param.update(visible=event.new), "visible"
+        )
+
+        flip_button = action_button("Flip left-right", sizing_mode="stretch_width", margin=0)
+        flip_button.on_click(self.flip_horizontal_axis)
+        self.recompute_button.param.update(
+            label="Refresh", variant="outlined", sizing_mode="stretch_width", margin=0
+        )
+
+        borders_switch = switch("Axes and plot tools", self.borders_displayed)
+        self.hide_show_button.on_click(
+            lambda _: borders_switch.param.update(value=self.borders_displayed)
+        )
+        borders_switch.param.watch(
+            lambda event: self.toggle_axis_visibility()
+            if event.new != self.borders_displayed
+            else None,
+            "value",
+        )
+
+        u_inputs = [self.u0_inp, self.u1_inp, self.u2_inp]
+        v_inputs = [self.v0_inp, self.v1_inp, self.v2_inp]
+        for inputs in (u_inputs, v_inputs):
+            for widget, name in zip(inputs, "xyz"):
+                compact(widget, name)
+        vectors_card = pmui.Card(
+            pn.Column(
+                caption("Horizontal axis", 2),
+                pn.Row(*u_inputs, margin=(4, 0), styles={"gap": "6px"}),
+                caption("Vertical axis", 2),
+                pn.Row(*v_inputs, margin=(4, 0), styles={"gap": "6px"}),
+                margin=0,
+            ),
+            title="Any other plane",
+            collapsed=True,
+            sizing_mode="stretch_width",
+            margin=margins(8, 4),
+            outlined=True,
+            sx={
+                "backgroundColor": "transparent",
+                "backgroundImage": "none",
+                "boxShadow": "none",
+                "& .MuiCardHeader-root": {"padding": "6px 10px", "minHeight": 0},
+                "& .MuiCardHeader-title, & .MuiCardHeader-content *": {
+                    "fontSize": "13px!important",
+                    "fontWeight": "500!important",
+                },
+            },
+        )
+
+        return settings_column(
+            caption("Plane", 4),
+            self._make_plane_choice(),
+            caption("Center"),
+            origin_row,
+            size_column,
+            fields_row(flip_button, self.recompute_button),
+            borders_switch,
+            vectors_card,
+        )
+
+    def _current_plane(self) -> Optional[str]:
+        """Returns the name of the displayed plane, None if it is not aligned with the axes"""
+        u = [abs(w.value or 0) for w in (self.u0_inp, self.u1_inp, self.u2_inp)]
+        v = [abs(w.value or 0) for w in (self.v0_inp, self.v1_inp, self.v2_inp)]
+        planes = {"XY": ((1, 0, 0), (0, 1, 0)), "XZ": ((1, 0, 0), (0, 0, 1)), "YZ": ((0, 1, 0), (0, 0, 1))}
+        for name, (plane_u, plane_v) in planes.items():
+            if np.allclose(u, plane_u) and np.allclose(v, plane_v):
+                return name
+        return None
+
+    def _make_plane_choice(self) -> pmui.RadioButtonGroup:
+        """Returns the choice between the planes aligned with the axes"""
+        plane = segmented(["XY", "XZ", "YZ"], self._current_plane())
+        buttons = {"XY": self.zplus, "XZ": self.yplus, "YZ": self.xplus}
+
+        def set_plane(event):
+            if event.new is not None and event.new != self._current_plane():
+                buttons[event.new].param.trigger("clicks")
+
+        def follow_vectors(_):
+            # The vectors are edited one by one: nothing is selected until they form a plane
+            if self._current_plane() is not None:
+                plane.value = self._current_plane()
+
+        plane.param.watch(set_plane, "value")
+        for widget in (self.u0_inp, self.u1_inp, self.u2_inp, self.v0_inp, self.v1_inp, self.v2_inp):
+            widget.param.watch(follow_vectors, "value")
+        return plane
 
     def on_range_change(self, origin, size_u, size_v):
         """Called when the range/coordinates change.

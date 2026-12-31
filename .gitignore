@@ -11,6 +11,7 @@ __pycache__
 # Image files (PNG, JPG)
 *.png
 *.jpg
+!src/scivianna_example/image/demo/*.jpg
 
 # Web-related files (HTML, JavaScript, Spec file)
 *.html

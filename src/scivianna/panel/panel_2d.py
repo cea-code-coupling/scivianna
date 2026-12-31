@@ -218,6 +218,7 @@ class Panel2D(VisualizationPanel):
 
         # Attach the range update callback to the event
         self.plotter._set_callback_on_range_update(self.ranges_callback)
+        self.figure.range_events = self.updates_on_range()
 
         try:
             pn.state.on_session_created(self.recompute)
@@ -454,6 +455,31 @@ class Panel2D(VisualizationPanel):
 
         return computed_data
 
+    _update_event: Union[UpdateEvent, List[UpdateEvent]] = UpdateEvent.RECOMPUTE
+
+    @property
+    def update_event(self) -> Union[UpdateEvent, List[UpdateEvent]]:
+        """Events on which the panel is recomputed"""
+        return self._update_event
+
+    @update_event.setter
+    def update_event(self, update_event: Union[UpdateEvent, List[UpdateEvent]]):
+        self._update_event = update_event
+        if getattr(self, "figure", None) is not None:
+            self.figure.range_events = self.updates_on_range()
+
+    def updates_on_range(self) -> bool:
+        """Tells if the panel is recomputed when its range changes
+
+        Returns
+        -------
+        bool
+            Whether the update events contain ``UpdateEvent.RANGE_CHANGE``
+        """
+        if isinstance(self.update_event, list):
+            return UpdateEvent.RANGE_CHANGE in self.update_event
+        return self.update_event == UpdateEvent.RANGE_CHANGE
+
     def ranges_callback(
         self,
         x0: float,
@@ -486,10 +512,17 @@ class Panel2D(VisualizationPanel):
         new_size_v = y1 - y0
 
         # Compute origin from center coordinates
-        if self.update_event == UpdateEvent.RANGE_CHANGE or (
-            isinstance(self.update_event, list) and UpdateEvent.RANGE_CHANGE in self.update_event
-        ):
-            self.origin = center_u * u_arr + center_v * v_arr + np.dot(w_arr, self.origin) * w_arr
+        if self.updates_on_range():
+            origin = center_u * u_arr + center_v * v_arr + np.dot(w_arr, self.origin) * w_arr
+            if np.allclose(
+                [*origin, new_size_u, new_size_v],
+                [*self.origin, self.size_u, self.size_v],
+                rtol=0,
+                atol=1e-6 * max(abs(new_size_u), abs(new_size_v)),
+            ):
+                # Already displayed
+                return
+            self.origin = origin
 
             if new_size_u != self.size_u or new_size_v != self.size_v:
                 self.size_u = new_size_u
@@ -548,6 +581,11 @@ class Panel2D(VisualizationPanel):
         else:
             new_visualiser.update_event = self.update_event
 
+        new_visualiser.sync_field = self.sync_field
+
+        new_visualiser.set_coordinates(
+            u=self.u, v=self.v, origin=self.origin, size_u=self.size_u, size_v=self.size_v
+        )
         new_visualiser.set_field(self.displayed_field)
         new_visualiser.set_colormap(self.colormap)
 
@@ -737,6 +775,7 @@ class Panel2D(VisualizationPanel):
                 )
 
             self.displayed_field = field_name
+            self.update_title()
 
             # Reseting indexes to prevent weird edges
             if pn.state.curdoc is not None:

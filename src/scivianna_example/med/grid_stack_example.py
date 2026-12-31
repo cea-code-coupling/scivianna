@@ -76,10 +76,9 @@ if __name__ == "__main__":
     port = sock.getsockname()[1]
     sock.close()
 
-    server = pn.serve(
+    pn.serve(
         get_template,
         address=ip_adress,
         websocket_origin=f"{ip_adress}:{port}",
         port=port,
-        threaded=True,
     )

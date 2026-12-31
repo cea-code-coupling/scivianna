@@ -25,6 +25,7 @@ if TYPE_CHECKING:
 import medcoupling
 
 import scivianna
+from scivianna.component.tool_widgets import caption, note, settings_column
 from scivianna.constants import CSV, DEFAULT_ORIGIN, GEOMETRY, MESH
 from scivianna.data.data2d import Data2D
 from scivianna.data.data3d import Data3D
@@ -33,6 +34,7 @@ from scivianna.extension.extension import Extension
 from scivianna.icon import get_icon
 from scivianna.interface.generic_interface import CouplingInterface, Geometry2DPolygon, Geometry3D
 from scivianna.logging_config import get_logger
+from scivianna.theme import margins
 from scivianna.utils.polygonize_tools import PolygonCoords, PolygonElement
 
 logger = get_logger(__name__)
@@ -45,7 +47,9 @@ icon_svg = get_icon("salome")
 
 
 class MEDCouplingExtension(Extension):
-    """Extension to load files and send them to the slave."""
+    """Extension to select the time step of a field, and the position of the slice."""
+
+    short_title = "MED field"
 
     def __init__(self, slave: "ComputeSlave", plotter: "Plotter2D", panel: "VisualizationPanel"):
         """Constructor of the extension, saves the slave and the panel
@@ -98,10 +102,40 @@ This extension allows defining the medcoupling field display parameters.
         )
         self.slider_w = pmui.FloatSlider(label="W coordinate", visible=False, width=280)
 
+        self.step_select = pmui.Select(
+            label="Time step", width=None, sizing_mode="stretch_width", margin=margins(6, 4)
+        )
+        self.step_select.param.watch(self.change_step, "value")
+        self.single_step_note = note("This field has a single result.")
+        self.position_slider = pmui.EditableFloatSlider(
+            label="",
+            step=0.01,
+            format="0.00",
+            width=None,
+            sizing_mode="stretch_width",
+            margin=(0, 16),
+        )
+        self.position_slider.param.watch(
+            lambda event: self.slider_w.param.update(value=event.new), "value_throttled"
+        )
+        self.position_column = pn.Column(
+            caption("Position along the normal axis"),
+            self.position_slider,
+            margin=0,
+            sizing_mode="stretch_width",
+            visible=False,
+        )
+        self.slider_w.param.watch(
+            lambda event: self.position_column.param.update(visible=event.new), "visible"
+        )
+        self.slider_w.param.watch(self._update_position_slider, ["start", "end", "value"])
+
         self.valid = True
 
         self.iteration_input.param.watch(self.recompute, "value")
         self.order_input.param.watch(self.recompute, "value")
+        self.iteration_input.param.watch(self._update_steps, "value")
+        self.order_input.param.watch(self._update_steps, "value")
         self.slider_w.param.watch(self.on_slider_change, "value")
 
         self.u = (1, 0, 0)
@@ -136,11 +170,61 @@ This extension allows defining the medcoupling field display parameters.
         """
         self.field_name = field_name
         self.check_int_inputs(force_valid_values=True)
+        self._update_steps()
+
+    @pn.io.hold()
+    def _update_steps(self, *args):
+        """Lists the time steps of the displayed field, and selects the current one"""
+        steps = (self.field_iterations or {}).get(self.field_name) or []
+        options = {
+            "No time step"
+            if (iteration, order) == (-1, -1)
+            else f"Iteration {iteration}, order {order}": (iteration, order)
+            for iteration, order in steps
+        }
+        current = (self.iteration_input.value, self.order_input.value)
+        self.step_select.param.update(
+            options=options,
+            value=current if current in options.values() else None,
+            disabled=len(options) < 2,
+        )
+        self.single_step_note.visible = len(options) == 1
+
+    def change_step(self, event):
+        """Displays the selected time step
+
+        Parameters
+        ----------
+        event : Any
+            Change event of the time step selector
+        """
+        if event.new is None:
+            return
+        iteration, order = event.new
+        if (iteration, order) == (self.iteration_input.value, self.order_input.value):
+            return
+
+        # The couple is not valid between the two changes, the plot is updated once
+        restoring, self._restoring = self._restoring, True
+        try:
+            self.iteration_input.value = iteration
+            self.order_input.value = order
+        finally:
+            self._restoring = restoring
+        self._update_steps()
+        self.recompute()
+
+    def _update_position_slider(self, *args):
+        """Gives the slice position and its bounds to the displayed slider"""
+        self.position_slider.param.update(
+            start=self.slider_w.start, end=self.slider_w.end, value=self.slider_w.value
+        )
 
     def on_file_load(self, file_path, file_key):
         """Catches the file load event to update its data"""
         self.field_iterations = self.slave.call_custom_function("get_iterations", {})
         self.check_int_inputs(force_valid_values=True)
+        self._update_steps()
         self.update_slider_range()
 
     def on_slider_change(self, event):
@@ -294,12 +378,10 @@ This extension allows defining the medcoupling field display parameters.
         pn.viewable.Viewable
             Viewable to display in the extension tab
         """
-        return pmui.Column(
-            self.iteration_input,
-            self.order_input,
-            pmui.Typography("Coordinate along the normal axis"),
-            self.slider_w,
-            margin=0,
+        return settings_column(
+            self.step_select,
+            self.single_step_note,
+            self.position_column,
         )
 
     def to_json(self) -> dict:

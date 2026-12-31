@@ -67,6 +67,24 @@ The layout handles and distributes mouse events:
 | `mouse_move_callback` | User moves mouse over a plot |
 | `field_change_callback` | User changes displayed field |
 
+### Working with the views
+
+A click on the name of a view selects it: the tools of the left rail then apply to it. The names are hidden when the settings are closed, unless *Keep names when settings close* is on in the Layout tool.
+
+In a `SplitLayout`, the buttons next to the name split, enlarge or close a view. A split adds an empty frame, in which the user selects a slave, then a panel type. Slaves are created from the Layout tool, and several views can display the same one. The same actions are available in python:
+
+```python
+name = layout.split("panel1", SplitDirection.HORIZONTAL)  # New empty frame, below panel1
+layout.add_slave(slave)                 # Makes a slave available in the layout
+layout.set_slave(name, slave, "2D")     # "2D", "3D", "Curve", "Table" or "Graph"
+layout.enlarge(name)                    # Call it again to display all the views
+layout.rename_panel(name, "Core")
+layout.close_panel("Core")              # The slave keeps running
+layout.remove_slave(slave)              # Terminates a slave that no view displays
+```
+
+The panels given to a coupling can not be closed, renamed or given another slave.
+
 ### Update Events
 
 Panels can be configured to update on different events via `UpdateEvent`:

@@ -24,6 +24,15 @@ layout = GridStackLayout({"panel1": panel})
 layout.show()
 ```
 
+
+## Light and dark versions
+
+The interface is light by default. Choose the dark version before building the panels, or set the environment variable `SCIVIANNA_THEME=dark`:
+```python
+from scivianna import theme
+theme.set_theme("dark")
+```
+
 ## Key Features
 
 ### 1. Simultaneous 1D, 2D, 3D and DataFrame Visualization

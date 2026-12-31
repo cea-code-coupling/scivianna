@@ -5,10 +5,11 @@ from typing import Dict, List, Tuple
 import numpy as np
 import pandas as pd
 import panel as pn
-from bokeh.models import ColumnDataSource, GlyphRenderer, HoverTool
+from bokeh.models import ColumnDataSource, GlyphRenderer, HoverTool, Legend
 from bokeh.palettes import Viridis11 as palette
 from bokeh.plotting import figure
 
+from scivianna import theme
 from scivianna.plotter_1d.generic_plotter import Plotter1D
 
 
@@ -36,7 +37,6 @@ class BokehPlotter1D(Plotter1D):
             name="Plot",
             sizing_mode="stretch_both",
             margin=0,
-            styles={"border": "2px solid lightgray"},
         )
 
     # -------------------------------------------------------------------------
@@ -60,6 +60,12 @@ class BokehPlotter1D(Plotter1D):
         self.hover = HoverTool(tooltips="$name: (@x, @y)")
         """Tool defining the hovered label"""
         self.fig.add_tools(self.hover)
+
+        # The legend must exist before the curves: Bokeh can not add it to a displayed figure
+        self.fig.add_layout(Legend())
+        theme.style_figure(self.fig)
+        self.fig.xgrid.grid_line_color = theme.colors["line"]
+        self.fig.ygrid.grid_line_color = theme.colors["line"]
 
     def _add_renderer(self, name: str):
         """Add a line renderer to the figure for the given plot name."""
@@ -168,15 +174,18 @@ class BokehPlotter1D(Plotter1D):
         names : List[str]
             List of displayed plots
         """
+        # The first colors of the palette can not be read on a dark background
+        colors = palette[5:] if theme.get_theme() == "dark" else palette
+
         for glyph_name, renderer in self.line_dict.items():
 
             renderer.visible = glyph_name in names
 
             if glyph_name in names:
-                renderer.glyph.line_color = palette[
+                renderer.glyph.line_color = colors[
                     0
                     if len(names) == 1
-                    else int(names.index(glyph_name) * (len(palette) - 1) / (len(names) - 1))
+                    else int(names.index(glyph_name) * (len(colors) - 1) / (len(names) - 1))
                 ]
 
         for legend in self.fig.legend:

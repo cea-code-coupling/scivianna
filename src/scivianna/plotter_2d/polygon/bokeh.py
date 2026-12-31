@@ -23,6 +23,7 @@ from bokeh.models import (
 from bokeh.plotting import figure as Figure
 from bokeh.plotting import output_file, save
 
+from scivianna import theme
 from scivianna.constants import (
     CELL_NAMES,
     CELL_VALUES,
@@ -249,6 +250,7 @@ class Bokeh2DPolygonPlotter(Plotter2D):
         )
 
         self.figure.add_layout(self.figure_color_bar, "right")
+        theme.style_figure(self.figure, self.figure_color_bar)
 
         # This is a massive hack, too lazy to do it the right way !
         zoom_tool = [

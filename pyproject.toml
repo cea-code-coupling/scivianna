@@ -31,7 +31,8 @@ classifiers = [
 ]
 
 dependencies = [
-    "panel",
+    # Panel 1.10 with Bokeh 3.10: a server started in a thread fails once the script ends
+    "panel!=1.10.*",
     "matplotlib",
     "numpy",
     "shapely",
@@ -116,6 +117,7 @@ scivianna_example = [
     "c3po_coupling/*",
     "europe_grid/*",
     "image/*.png",
+    "image/demo/*.jpg",
     "med/*",
     "mandelbrot/*",
     "*/README.md",

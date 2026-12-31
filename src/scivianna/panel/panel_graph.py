@@ -500,6 +500,7 @@ class PanelGraph(VisualizationPanel):
                 )
 
             self.displayed_field = field_name
+            self.update_title()
 
             for extension in self.extensions:
                 extension.on_field_change(field_name)

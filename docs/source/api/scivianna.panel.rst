@@ -55,6 +55,22 @@ scivianna.panel.visualisation\_panel module
    :undoc-members:
    :show-inheritance:
 
+scivianna.panel.empty\_panel module
+-----------------------------------
+
+.. automodule:: scivianna.panel.empty_panel
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+scivianna.panel.panel\_kinds module
+-----------------------------------
+
+.. automodule:: scivianna.panel.panel_kinds
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 Module contents
 ---------------
 

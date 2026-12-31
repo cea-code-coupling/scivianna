@@ -49,8 +49,9 @@ class CountryTimeSeriesInterface(ValueAtLocation, Value1DAtLocation, DataFrameIn
                 field_name = col[3:]
                 self.fields.append(field_name)
 
-        self.country_codes = list(set(self.country_codes))
-        self.fields = list(set(self.fields))
+        # Unique values in the order of the file, a set would change the order at each start
+        self.country_codes = list(dict.fromkeys(self.country_codes))
+        self.fields = list(dict.fromkeys(self.fields))
 
     def get_value(
         self,
@@ -224,7 +225,7 @@ class CountryTimeSeriesInterface(ValueAtLocation, Value1DAtLocation, DataFrameIn
         List[Tuple[str, str]]
             List of (file label, description)
         """
-        return [("csv", "CSV data file")] if hasattr(self, "df") else []
+        return [("csv", "CSV data file")]
 
     def save(self, file_path: Path, include_files: bool):
         """Pickle saves the slave content to a file.

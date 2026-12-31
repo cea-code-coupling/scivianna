@@ -19,6 +19,8 @@ profile_time = False
 class LineSelector(Extension):
     """Extension used to select the displayed line in a Panel1D."""
 
+    short_title = "Curves"
+
     def __init__(self, slave: "ComputeSlave", plotter: Plotter1D, panel: "VisualizationPanel"):
         """Constructor of the extension, saves the slave and the panel
 

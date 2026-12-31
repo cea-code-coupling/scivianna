@@ -57,6 +57,14 @@ scivianna.slave module
    :undoc-members:
    :show-inheritance:
 
+scivianna.theme module
+----------------------
+
+.. automodule:: scivianna.theme
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 Module contents
 ---------------
 

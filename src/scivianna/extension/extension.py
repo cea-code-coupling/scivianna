@@ -16,7 +16,9 @@ class Extension:
     """Definition of a generic scivianna extension. An extension provides a range of tools to customize and interract with the plotting panel and slave."""
 
     title: str
-    """Extension title, displayed on top of the extension side bar"""
+    """Extension title"""
+    short_title: str = ""
+    """Short name displayed on the rail and on top of the settings, the title is used if empty"""
     description: str = ""
     """Extension short documentation"""
     icon: str

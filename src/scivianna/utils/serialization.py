@@ -294,7 +294,11 @@ def load_slave_from_file(
     """
     file_path = Path(file_path)
     slave = ComputeSlave(interface_class)
-    slave.load(file_path, include_files=include_files)
+    try:
+        slave.load(file_path, include_files=include_files)
+    except Exception:
+        slave.terminate()
+        raise
     return slave
 
 
@@ -379,7 +383,7 @@ def save_panel2d_to_file(
     return zip_path
 
 
-def load_panel2d_from_file(file_path: Union[str, Path], include_files: bool = True) -> "Panel2D":
+def load_panel2d_from_file(file_path: Union[str, Path], include_files: bool = True, slave: ComputeSlave = None) -> "Panel2D":
     """
     Load a Panel2D from a zip file. The slave is automatically recreated from the saved data.
 
@@ -389,6 +393,8 @@ def load_panel2d_from_file(file_path: Union[str, Path], include_files: bool = Tr
         Path to the input zip file
     include_files : bool = True
         If True, includes loaded files in the slave deserialization
+    slave : ComputeSlave = None
+        Slave to use if already loaded, by default the saved one is loaded
 
     Returns
     -------
@@ -419,11 +425,12 @@ def load_panel2d_from_file(file_path: Union[str, Path], include_files: bool = Tr
             raise KeyError(f"Interface '{interface_key}' not found in INTERFACES dictionary")
 
         # Create slave and load data using the slave serialization function
-        slave = load_slave_from_file(
-            temp_path / panel_data.get("slave_file", "slave.pkl"),
-            interface,
-            include_files=include_files,
-        )
+        if slave is None:
+            slave = load_slave_from_file(
+                temp_path / panel_data.get("slave_file", "slave.pkl"),
+                interface,
+                include_files=include_files,
+            )
 
         # Load current_data
         current_data = None
@@ -524,7 +531,7 @@ def save_panelgraph_to_file(
     return zip_path
 
 
-def load_panelgraph_from_file(file_path: Union[str, Path], include_files: bool = True) -> "PanelGraph":
+def load_panelgraph_from_file(file_path: Union[str, Path], include_files: bool = True, slave: ComputeSlave = None) -> "PanelGraph":
     """
     Load a PanelGraph from a zip file. The slave is automatically recreated from the saved data.
 
@@ -534,6 +541,8 @@ def load_panelgraph_from_file(file_path: Union[str, Path], include_files: bool =
         Path to the input zip file
     include_files : bool = True
         If True, includes loaded files in the slave deserialization
+    slave : ComputeSlave = None
+        Slave to use if already loaded, by default the saved one is loaded
 
     Returns
     -------
@@ -564,11 +573,12 @@ def load_panelgraph_from_file(file_path: Union[str, Path], include_files: bool =
             raise KeyError(f"Interface '{interface_key}' not found in INTERFACES dictionary")
 
         # Create slave and load data using the slave serialization function
-        slave = load_slave_from_file(
-            temp_path / panel_data.get("slave_file", "slave.pkl"),
-            interface,
-            include_files=include_files,
-        )
+        if slave is None:
+            slave = load_slave_from_file(
+                temp_path / panel_data.get("slave_file", "slave.pkl"),
+                interface,
+                include_files=include_files,
+            )
 
         # Load current_data
         current_data = None
@@ -663,7 +673,7 @@ def save_panel1d_to_file(
     return zip_path
 
 
-def load_panel1d_from_file(file_path: Union[str, Path], include_files: bool = True) -> "Panel1D":
+def load_panel1d_from_file(file_path: Union[str, Path], include_files: bool = True, slave: ComputeSlave = None) -> "Panel1D":
     """
     Load a Panel1D from a zip file. The slave is automatically recreated from the saved data.
 
@@ -673,6 +683,8 @@ def load_panel1d_from_file(file_path: Union[str, Path], include_files: bool = Tr
         Path to the input zip file
     include_files : bool = True
         If True, includes loaded files in the slave deserialization
+    slave : ComputeSlave = None
+        Slave to use if already loaded, by default the saved one is loaded
 
     Returns
     -------
@@ -702,11 +714,12 @@ def load_panel1d_from_file(file_path: Union[str, Path], include_files: bool = Tr
             raise KeyError(f"Interface '{interface_key}' not found in INTERFACES dictionary")
 
         # Create slave and load data using the slave serialization function
-        slave = load_slave_from_file(
-            temp_path / panel_data.get("slave_file", "slave.pkl"),
-            interface,
-            include_files=include_files,
-        )
+        if slave is None:
+            slave = load_slave_from_file(
+                temp_path / panel_data.get("slave_file", "slave.pkl"),
+                interface,
+                include_files=include_files,
+            )
 
         # Rebuild extensions with their state using the utility function
         extensions_data = panel_data.get("extensions_data", {})
@@ -800,7 +813,7 @@ def save_panel3d_to_file(
     return zip_path
 
 
-def load_panel3d_from_file(file_path: Union[str, Path], include_files: bool = True) -> "Panel3D":
+def load_panel3d_from_file(file_path: Union[str, Path], include_files: bool = True, slave: ComputeSlave = None) -> "Panel3D":
     """
     Load a Panel3D from a zip file. The slave is automatically recreated from the saved data.
 
@@ -810,6 +823,8 @@ def load_panel3d_from_file(file_path: Union[str, Path], include_files: bool = Tr
         Path to the input zip file
     include_files : bool = True
         If True, includes loaded files in the slave deserialization
+    slave : ComputeSlave = None
+        Slave to use if already loaded, by default the saved one is loaded
 
     Returns
     -------
@@ -840,11 +855,12 @@ def load_panel3d_from_file(file_path: Union[str, Path], include_files: bool = Tr
             raise KeyError(f"Interface '{interface_key}' not found in INTERFACES dictionary")
 
         # Create slave and load data using the slave serialization function
-        slave = load_slave_from_file(
-            temp_path / panel_data.get("slave_file", "slave.pkl"),
-            interface,
-            include_files=include_files,
-        )
+        if slave is None:
+            slave = load_slave_from_file(
+                temp_path / panel_data.get("slave_file", "slave.pkl"),
+                interface,
+                include_files=include_files,
+            )
 
         # Load current_data (Data3D)
         current_data = None
@@ -951,7 +967,7 @@ def save_paneldatframe_to_file(
 
 
 def load_paneldatframe_from_file(
-    file_path: Union[str, Path], include_files: bool = True
+    file_path: Union[str, Path], include_files: bool = True, slave: ComputeSlave = None
 ) -> "PanelDataFrame":
     """
     Load a PanelDataFrame from a zip file. The slave is automatically recreated from the saved data.
@@ -962,6 +978,8 @@ def load_paneldatframe_from_file(
         Path to the input zip file
     include_files : bool = True
         If True, includes loaded files in the slave deserialization
+    slave : ComputeSlave = None
+        Slave to use if already loaded, by default the saved one is loaded
 
     Returns
     -------
@@ -994,11 +1012,12 @@ def load_paneldatframe_from_file(
             raise KeyError(f"Interface '{interface_key}' not found in INTERFACES dictionary")
 
         # Create slave and load data using the slave serialization function
-        slave = load_slave_from_file(
-            temp_path / panel_data.get("slave_file", "slave.pkl"),
-            interface,
-            include_files=include_files,
-        )
+        if slave is None:
+            slave = load_slave_from_file(
+                temp_path / panel_data.get("slave_file", "slave.pkl"),
+                interface,
+                include_files=include_files,
+            )
 
         # Load dataframe
         dataframe_dict = None
@@ -1028,6 +1047,26 @@ def load_paneldatframe_from_file(
 # =============================================================================
 
 
+def _get_interface_key(slave: ComputeSlave) -> str:
+    """
+    Returns the key of a slave interface in the INTERFACES dictionary.
+
+    Parameters
+    ----------
+    slave : ComputeSlave
+        Slave
+
+    Returns
+    -------
+    str
+        Key of the interface, its class name if it is not registered
+    """
+    for key, interface_class in INTERFACES.items():
+        if interface_class == slave.code_interface:
+            return key if isinstance(key, str) else key.value
+    return slave.code_interface.__name__
+
+
 def save_layout_to_zip(
     layout: "SplitLayout", file_path: Union[str, Path], include_files: bool = True
 ) -> Path:
@@ -1037,7 +1076,7 @@ def save_layout_to_zip(
     The zip file contains:
     - layout.json: JSON file describing the layout structure, current frame,
       and for each slave: panel name, slave info, and associated interface name
-    - data/: Folder containing serialized data for each slave
+    - slave_data/: Folder containing serialized data for each slave
 
     Parameters
     ----------
@@ -1053,10 +1092,14 @@ def save_layout_to_zip(
     Path
         Path to the saved zip file
     """
+    from scivianna.panel.empty_panel import EmptyPanel
     from scivianna.panel.panel_2d import Panel2D
     from scivianna.panel.panel_dataframe import PanelDataFrame
 
     file_path = Path(file_path)
+
+    # The splits are saved with the size the user gave them
+    layout.store_sizes()
 
     with tempfile.TemporaryDirectory() as temp_dir:
         temp_path = Path(temp_dir)
@@ -1066,40 +1109,39 @@ def save_layout_to_zip(
             "split_item": _serialize_split_item(layout.split_item),
             "current_frame": layout.current_frame,
             "time_widget": layout.time_widget.to_json() if hasattr(layout, "time_widget") else None,
+            "keep_names": layout.keep_names,
             "panels": {},
+            "slaves": [],
         }
+
+        # Each slave is saved once, even if several panels or none display it
+        slave_files = {}
+        for index, slave in enumerate(layout.slaves):
+            data_file = f"slave_data/slave_{index}.pkl"
+            slave_files[id(slave)] = data_file
+            slave_data_path = temp_path / data_file
+            slave_data_path.parent.mkdir(parents=True, exist_ok=True)
+            save_slave_to_file(slave, slave_data_path, include_files=include_files)
+            layout_data["slaves"].append(
+                {"interface_key": _get_interface_key(slave), "data_file": data_file}
+            )
 
         # Collect panel and slave information
         for panel_name, panel in layout.visualisation_panels.items():
+            if isinstance(panel, EmptyPanel):
+                continue
             slave = panel.get_slave()
-            interface_class = slave.code_interface
-
-            # Find the key for this interface in INTERFACES dict
-            interface_key = None
-            for key, iface_class in INTERFACES.items():
-                if iface_class == interface_class:
-                    interface_key = key if isinstance(key, str) else key.value
-                    break
-
-            # If not found in built-in interfaces, use class name as fallback
-            if interface_key is None:
-                interface_key = interface_class.__name__
 
             layout_data["panels"][panel_name] = {
                 "slave_name": slave.code_interface.__name__,
-                "interface_key": interface_key,
+                "interface_key": _get_interface_key(slave),
                 "sync_field": panel.sync_field,
                 "update_event": panel.update_event,
-                "data_file": f"slave_data/{panel_name}.pkl",
+                "data_file": slave_files[id(slave)],
             }
 
-            # Save slave data to individual pickle file using the slave serialization function
-            slave_data_path = temp_path / "slave_data" / f"{panel_name}.pkl"
-            slave_data_path.parent.mkdir(parents=True, exist_ok=True)
-            save_slave_to_file(slave, slave_data_path, include_files=include_files)
-
             # Save current_data for Panel2D and Panel3D using the utility function
-            if isinstance(panel, (Panel2D, Panel3D)):
+            if isinstance(panel, (Panel2D, Panel3D)) or type(panel).__name__ == "PanelGraph":
                 _save_current_data(panel.current_data, temp_path, panel_name)
                 layout_data["panels"][panel_name]["current_data"] = f"data/{panel_name}.pkl"
 
@@ -1166,30 +1208,51 @@ def load_layout_from_zip(
         with open(layout_json_path, "r") as f:
             layout_data = json.load(f)
 
-        # Rebuild the split item structure with pre-loaded data
-        split_item = _deserialize_split_item(
-            layout_data["split_item"], layout_data, temp_path, include_files
-        )
+        # Slaves are loaded once, then given to the panels displaying them.
+        # Files saved by former versions have no slave list: each panel loads its own.
+        slaves = {}
+        try:
+            for slave_info in layout_data.get("slaves", []):
+                interface_key = slave_info["interface_key"]
+                if interface_key not in INTERFACES:
+                    raise KeyError(f"Interface '{interface_key}' not found in INTERFACES dictionary")
+                slaves[slave_info["data_file"]] = load_slave_from_file(
+                    temp_path / slave_info["data_file"],
+                    INTERFACES[interface_key],
+                    include_files=include_files,
+                )
 
-        # Create the layout instance
-        layout = SplitLayout(split_item=split_item)
+            # Rebuild the split item structure with pre-loaded data
+            split_item = _deserialize_split_item(
+                layout_data["split_item"], layout_data, temp_path, include_files, slaves
+            )
 
-        # Restore time_widget if it was saved
-        time_widget_data = layout_data.get("time_widget")
-        if time_widget_data is not None:
-            from scivianna.extension.coupling import CouplingExtension
+            # Create the layout instance
+            layout = SplitLayout(split_item=split_item)
+            layout.keep_names = layout_data.get("keep_names", False)
+            for slave in slaves.values():
+                layout.add_slave(slave)
 
-            layout.time_widget = CouplingExtension(layout, None, None, None)
-            CouplingExtension.from_json(layout.time_widget, time_widget_data)
-            layout.gui.add_extension(layout.time_widget)
+            # Restore time_widget if it was saved
+            time_widget_data = layout_data.get("time_widget")
+            if time_widget_data is not None:
+                from scivianna.extension.coupling import CouplingExtension
 
-            for panel in layout.visualisation_panels.values():
-                panel.panel_coupling_extension = layout.time_widget
+                layout.time_widget = CouplingExtension(layout, None, None, None)
+                CouplingExtension.from_json(layout.time_widget, time_widget_data)
+                layout.gui.add_extension(layout.time_widget)
 
-        # Set the current frame
-        layout.set_to_frame(layout_data["current_frame"])
+                for panel in layout.visualisation_panels.values():
+                    panel.panel_coupling_extension = layout.time_widget
 
-        return layout
+            # Set the current frame
+            layout.set_to_frame(layout_data["current_frame"])
+
+            return layout
+        except Exception:
+            for slave in slaves.values():
+                slave.terminate()
+            raise
 
 
 def _extract_panel_to_temp_zip(
@@ -1318,6 +1381,7 @@ def _serialize_split_item(item: Union["SplitItem", "VisualizationPanel"]) -> Dic
         return {
             "type": "SplitItem",
             "direction": item.direction.name,
+            "factor": item.factor,
             "panel_1": _serialize_split_item(item.panel_1),
             "panel_2": _serialize_split_item(item.panel_2),
         }
@@ -1334,7 +1398,11 @@ def _serialize_split_item(item: Union["SplitItem", "VisualizationPanel"]) -> Dic
 
 
 def _deserialize_split_item(
-    data: Dict, full_data: Dict, temp_path: Path = None, include_files: bool = True
+    data: Dict,
+    full_data: Dict,
+    temp_path: Path = None,
+    include_files: bool = True,
+    slaves: Optional[Dict[str, ComputeSlave]] = None,
 ) -> Union["SplitItem", "VisualizationPanel"]:
     """
     Recursively deserializes a SplitItem from a dictionary.
@@ -1352,6 +1420,8 @@ def _deserialize_split_item(
         Temporary directory path containing extracted zip contents
     include_files : bool
         If True, includes loaded files in the slave deserialization
+    slaves : Optional[Dict[str, ComputeSlave]]
+        Slaves already loaded, by data file
 
     Returns
     -------
@@ -1363,12 +1433,18 @@ def _deserialize_split_item(
     if data["type"] == "SplitItem":
         direction = SplitDirection[data["direction"]]
         return SplitItem(
-            panel_1=_deserialize_split_item(data["panel_1"], full_data, temp_path, include_files),
-            panel_2=_deserialize_split_item(data["panel_2"], full_data, temp_path, include_files),
+            panel_1=_deserialize_split_item(data["panel_1"], full_data, temp_path, include_files, slaves),
+            panel_2=_deserialize_split_item(data["panel_2"], full_data, temp_path, include_files, slaves),
             direction=direction,
+            factor=data.get("factor", 0.5),
         )
-    elif data["type"] in ("Panel1D", "Panel2D", "Panel3D", "PanelDataFrame"):
+    elif data["type"] == "EmptyPanel":
+        from scivianna.panel.empty_panel import EmptyPanel
+
+        return EmptyPanel(data["panel_name"])
+    elif data["type"] in ("Panel1D", "Panel2D", "Panel3D", "PanelDataFrame", "PanelGraph"):
         panel_name = data["panel_name"]
+        slave = (slaves or {}).get(full_data["panels"][panel_name]["data_file"])
         panel_json_data = data.get("panel_json", {})
         extensions = data.get("extensions", [])
         extensions_data = data.get("extensions_data", {})
@@ -1381,17 +1457,19 @@ def _deserialize_split_item(
         try:
             # Use the appropriate load_panelX_from_file function
             if data["type"] == "Panel1D":
-                panel = load_panel1d_from_file(panel_zip_path, include_files=include_files)
+                panel = load_panel1d_from_file(panel_zip_path, include_files=include_files, slave=slave)
                 # Restore layout-specific attributes not in single-panel format
                 panel_json_data = data["panel_json"]
                 panel.sync_field = panel_json_data.get("sync_field", False)
                 panel.update_event = panel_json_data.get("update_event", UpdateEvent.RANGE_CHANGE)
             elif data["type"] == "Panel2D":
-                panel = load_panel2d_from_file(panel_zip_path, include_files=include_files)
+                panel = load_panel2d_from_file(panel_zip_path, include_files=include_files, slave=slave)
             elif data["type"] == "Panel3D":
-                panel = load_panel3d_from_file(panel_zip_path, include_files=include_files)
+                panel = load_panel3d_from_file(panel_zip_path, include_files=include_files, slave=slave)
             elif data["type"] == "PanelDataFrame":
-                panel = load_paneldatframe_from_file(panel_zip_path, include_files=include_files)
+                panel = load_paneldatframe_from_file(panel_zip_path, include_files=include_files, slave=slave)
+            elif data["type"] == "PanelGraph":
+                panel = load_panelgraph_from_file(panel_zip_path, include_files=include_files, slave=slave)
             else:
                 raise ValueError(f"Unknown panel type: {data['type']}")
 
