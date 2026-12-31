@@ -112,7 +112,7 @@ img {{display: block; width: 100%; aspect-ratio: 3/2; object-fit: cover;
     border-bottom: 1px solid {colors['line']}; box-sizing: border-box;}}
 b {{font-weight: 600; font-size: 16px; padding: 12px 14px 0;}}
 span {{color: {colors['muted']}; padding: 2px 14px 14px;}}
-code {{font-size: 13px; color: {colors['text']}; user-select: text;}}
+code {{font: inherit; color: {colors['text']}; user-select: text;}}
 button:disabled {{cursor: default; border-color: {colors['line']};}}
 button:disabled img {{filter: grayscale(1); opacity: .35;}}
 button:disabled b {{color: {colors['muted']};}}
