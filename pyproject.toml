@@ -40,7 +40,8 @@ dependencies = [
     "geopandas<1.1",
     "dill",
     "pandas",
-    "panel-splitjs"
+    "panel-splitjs",
+    "linkify-it-py<3",  # 3.0 breaks the Markdown rendering of panel (markdown-it-py)
 ]
 
 [project.optional-dependencies]
