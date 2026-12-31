@@ -7,6 +7,8 @@ from scivianna.icon import get_icon
 from scivianna.panel.demo import HOME, DemoApp, Demonstrator
 from scivianna_example import demo as demo_module
 
+pytestmark = pytest.mark.default
+
 
 @pytest.fixture
 def built():

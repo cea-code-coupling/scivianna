@@ -432,6 +432,7 @@ def test_resize_settings(layout):
 @pytest.mark.pyvista
 def test_fixed_panel_type(layout):
     """The type of a panel fed by a coupling can change: its name, slave and slice are kept"""
+    pytest.importorskip("scivianna_vtk")
     layout.set_to_frame("B")
     layout.add_time_widget()
     slave = layout.visualisation_panels["B"].slave
@@ -452,6 +453,7 @@ def test_fixed_panel_type(layout):
 @pytest.mark.pyvista
 def test_med_slider_3d(layout):
     """The position slider moves the slice of a 3D view, and follows it"""
+    pytest.importorskip("scivianna_vtk")
     from scivianna.interface.med_interface import MEDCouplingExtension
 
     panel = layout.set_slave("A", layout.visualisation_panels["A"].slave, "3D")
