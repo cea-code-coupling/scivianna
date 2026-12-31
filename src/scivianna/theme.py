@@ -25,6 +25,9 @@ RADIUS = "6px"
 """Corner radius of the widgets"""
 FRAME_RADIUS = "8px"
 """Corner radius of the frames"""
+FIGURE_FONT_SIZE = "12px"
+"""Font size in the plots. Not 11px: Panel replaces the values equal to the Bokeh default when a
+plot is rebuilt"""
 GAP = 8
 """Space between the frames (px)"""
 
@@ -294,25 +297,23 @@ def style_figure(figure: Figure, color_bar: ColorBar = None):
 
     for axis in (*figure.xaxis, *figure.yaxis):
         axis.major_label_text_color = colors["muted"]
+        axis.major_label_text_font_size = FIGURE_FONT_SIZE
         axis.axis_label_text_color = colors["muted"]
         axis.axis_line_color = colors["border"]
         axis.major_tick_line_color = colors["border"]
         axis.minor_tick_line_color = None
-
-    for grid in (*figure.xgrid, *figure.ygrid):
-        grid.grid_line_color = colors["line"]
 
     for legend in figure.legend:
         legend.background_fill_color = colors["surface"]
         legend.background_fill_alpha = 0.85
         legend.border_line_color = colors["line"]
         legend.label_text_color = colors["text"]
+        legend.label_text_font_size = FIGURE_FONT_SIZE
 
     if color_bar is not None:
         color_bar.background_fill_color = colors["surface"]
         color_bar.major_label_text_color = colors["muted"]
-        # Not 11px: Panel replaces the values equal to the Bokeh default when the plot is rebuilt
-        color_bar.major_label_text_font_size = "12px"
+        color_bar.major_label_text_font_size = FIGURE_FONT_SIZE
         color_bar.major_tick_line_color = None
         color_bar.width = 10
         color_bar.label_standoff = 8

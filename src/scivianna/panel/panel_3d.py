@@ -131,6 +131,10 @@ class Panel3D(VisualizationPanel):
         self.v = Y
         self._pending_updates: Dict = {}
         """Pending visual updates to apply on next tick"""
+        self._moving_slice = False
+        """The slice is being moved by :meth:`set_coordinates`"""
+        self._axes_change_callback: Callable = None
+        self.plotter.provide_on_axes_change_callback(self._on_slice_moved)
 
         for extension in self.extensions:
             extension.on_range_change(self.origin, 1.0, 1.0)
@@ -353,7 +357,40 @@ class Panel3D(VisualizationPanel):
         callback : Callable
             Function to call.
         """
-        self.plotter.provide_on_axes_change_callback(callback)
+        self._axes_change_callback = callback
+
+    def _on_slice_moved(self, u, v, origin, size_u=None, size_v=None):
+        """Function called when the slice of the plotter moved, by the user or by the panel. The
+        tools follow it, then the layout is told.
+
+        Parameters
+        ----------
+        u : np.ndarray
+            Horizontal axis direction vector
+        v : np.ndarray
+            Vertical axis direction vector
+        origin : Tuple[float, float, float]
+            Physical 3D position of the slice center
+        size_u : float, optional
+            Not used in 3D
+        size_v : float, optional
+            Not used in 3D
+        """
+        if not self._moving_slice:
+            self.origin = tuple(origin)
+            # The plotter only knows the normal, the axes are kept if it is the same
+            if not np.allclose(np.cross(u, v), np.cross(self.u, self.v)):
+                self.u, self.v = u, v
+            self._tell_extensions()
+
+        if self._axes_change_callback is not None:
+            self._axes_change_callback(u, v, origin, size_u, size_v)
+
+    def _tell_extensions(self):
+        """Gives the position of the slice to the extensions"""
+        for extension in self.extensions:
+            extension.on_range_change(self.origin, 1.0, 1.0)
+            extension.on_frame_change(self.u, self.v)
 
     def set_field(self, field_name: str):
         """Updates the plotted field
@@ -481,25 +518,33 @@ class Panel3D(VisualizationPanel):
         size_v : float, optional
             Size of the slice along the v axis (not used for 3D but kept for API compatibility), by default None
         """
-        u_plotter, v_plotter = self.plotter.get_uv()
+        # The layout gives the move back to all the linked panels, including this one
+        if self._moving_slice:
+            return
 
-        if (u is None or np.isclose(u, u_plotter).all()) and (
-            v is None or np.isclose(v, v_plotter).all()
-        ):
+        moved = origin is not None and not np.allclose(origin, self.origin)
+        turned = (
+            u is not None
+            and v is not None
+            and not np.allclose(np.cross(u, v), np.cross(self.u, self.v))
+        )
+        if not moved and not turned:
             return
 
         if origin is not None:
             self.origin = tuple(origin)
 
-        if u is not None and v is not None:
+        if turned:
             self.u = u
             self.v = v
 
-        self.plotter.move_slice_to(u, v, self.origin)
+        self._moving_slice = True
+        try:
+            self.plotter.move_slice_to(self.u, self.v, self.origin)
+        finally:
+            self._moving_slice = False
 
-        for extension in self.extensions:
-            extension.on_range_change(self.origin, 1.0, 1.0)
-            extension.on_frame_change(*self.plotter.get_uv())
+        self._tell_extensions()
 
     def recompute_at(self, position: Tuple[float, float, float], cell_id: Union[int, str]):
         """Triggers a panel recomputation at the provided location. Called by layout update event.

@@ -290,7 +290,9 @@ def test_fixed_panels(layout):
     with pytest.raises(ValueError):
         layout.set_slave("A", None)
     assert layout.layout_extension.name_input.disabled
+    assert layout.layout_extension.fixed_note.visible
     name = layout.split("A")
+    assert not layout.layout_extension.fixed_note.visible
     assert not layout.layout_extension.name_input.disabled
     layout.recompute_all()
     layout.close_panel(name)
@@ -425,3 +427,61 @@ def test_resize_settings(layout):
 
     for _, column in gui.buttons:
         assert not [w for w in column.select() if (w.width or 0) >= gui.edge.smallest]
+
+
+@pytest.mark.pyvista
+def test_fixed_panel_type(layout):
+    """The type of a panel fed by a coupling can change: its name, slave and slice are kept"""
+    layout.set_to_frame("B")
+    layout.add_time_widget()
+    slave = layout.visualisation_panels["B"].slave
+    axes = [tuple(layout.visualisation_panels["B"].u), tuple(layout.visualisation_panels["B"].v)]
+    buttons = {b.label: b for b in layout.layout_extension.kind_row}
+    assert not buttons["3D"].disabled
+
+    for kind in ("3D", "2D"):
+        layout.set_slave("B", slave, kind)
+        panel = layout.get_panel("B")
+        assert type(panel).__name__ == f"Panel{kind}" and panel.slave is slave
+        assert [tuple(panel.u), tuple(panel.v)] == axes
+        assert panel.panel_coupling_extension is layout.time_widget
+        # Computed again with the displayed time
+        assert panel.marked_to_recompute
+
+
+@pytest.mark.pyvista
+def test_med_slider_3d(layout):
+    """The position slider moves the slice of a 3D view, and follows it"""
+    from scivianna.interface.med_interface import MEDCouplingExtension
+
+    panel = layout.set_slave("A", layout.visualisation_panels["A"].slave, "3D")
+    tool = next(e for e in panel.extensions if isinstance(e, MEDCouplingExtension))
+
+    for update_event in (UpdateEvent.CLIC, UpdateEvent.AXES_CHANGE):
+        panel.update_event = update_event
+        for position in (0.5, -0.4):
+            tool.position_slider.value = position
+            tool.slider_w.value = position
+            assert panel.plotter.get_slice_origin()[2] == pytest.approx(position)
+            assert tool.slider_w.value == pytest.approx(position)
+
+        # Moved with the mouse in the page
+        panel.plotter.plotter.clip_origin = [0.0, 0.0, 0.7]
+        assert tool.slider_w.value == pytest.approx(0.7)
+
+    # Another plane: the slider gives the position along its normal
+    panel.set_coordinates(u=(1, 0, 0), v=(0, 0, 1), origin=(0.0, 0.3, 0.0))
+    normal = [float(x) for x in panel.plotter.get_slice_normal()]
+    assert normal == pytest.approx([0.0, -1.0, 0.0])
+    tool.slider_w.value = 0.2
+    assert list(panel.plotter.get_slice_origin()) == pytest.approx([0.0, -0.2, 0.0])
+
+
+def test_no_grid_lines():
+    """The 2D plots have no grid lines behind the cells"""
+    from scivianna.plotter_2d.grid.bokeh import Bokeh2DGridPlotter
+    from scivianna.plotter_2d.polygon.bokeh import Bokeh2DPolygonPlotter
+
+    for plotter in (Bokeh2DGridPlotter(), Bokeh2DPolygonPlotter()):
+        for grid in (*plotter.figure.xgrid, *plotter.figure.ygrid):
+            assert grid.grid_line_color is None

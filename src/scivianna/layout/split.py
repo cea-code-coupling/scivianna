@@ -469,10 +469,13 @@ class SplitLayout(GenericLayout):
         Raises
         ------
         ValueError
-            The slave does not support this type of panel, or the panel is used by a coupling
+            The slave does not support this type of panel, or the slave is fed by a coupling and
+            can not be replaced
         """
         old_panel = self.get_panel(panel_name)
-        self._check_not_fixed(panel_name)
+        # The coupling needs the name and the slave, the panel type can change
+        if slave is None or slave is not old_panel.slave:
+            self._check_not_fixed(panel_name)
 
         if slave is None:
             new_panel = EmptyPanel(panel_name)
@@ -487,7 +490,7 @@ class SplitLayout(GenericLayout):
             new_panel = make_panel(
                 slave, kind, panel_name, getattr(old_panel, "displayed_field", None)
             )
-            if kind == old_kind == "2D":
+            if {kind, old_kind} <= {"2D", "3D"}:
                 new_panel.set_coordinates(u=old_panel.u, v=old_panel.v, origin=old_panel.origin)
 
         # A new view follows the others, a filled one keeps its links
@@ -509,6 +512,10 @@ class SplitLayout(GenericLayout):
         # The same tool of the new panel replaces the removed one, see change_current_frame
         self.gui.active_extension = active_tool
         self.reset_interface()
+
+        if new_panel.panel_coupling_extension is not None and slave is not None:
+            # It was computed before knowing the displayed time
+            new_panel.recompute()
         return new_panel
 
     @pn.io.hold()

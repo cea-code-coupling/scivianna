@@ -245,6 +245,8 @@ A slave is a running code with its files, several views can display the same one
             label="Name", sizing_mode="stretch_width", margin=margins(12, 4)
         )
 
+        self.fixed_note = note("This view is fed by the coupling: its name and slave are fixed.")
+
         self.slave_select = pmui.Select(
             label="Slave", options=[], sizing_mode="stretch_width", margin=margins(8, 4)
         )
@@ -304,6 +306,7 @@ A slave is a running code with its files, several views can display the same one
             self.layout_param_card,
             caption("Selected view", 12),
             self.name_input,
+            self.fixed_note,
             *slave_widgets,
             caption("Linked to the other views", 10),
             self.click_switch,
@@ -331,6 +334,7 @@ A slave is a running code with its files, several views can display the same one
             self.map.objects = [self._make_map()]
             self.keep_names_switch.value = self.layout.keep_names
             self.name_input.param.update(value=panel.panel_name, disabled=fixed)
+            self.fixed_note.visible = fixed
             self.click_switch.value = UpdateEvent.CLIC in events
             self.axes_switch.value = UpdateEvent.AXES_CHANGE in events
             self.field_switch.value = panel.sync_field
@@ -345,7 +349,7 @@ A slave is a running code with its files, several views can display the same one
                 self.remove_slave_button.visible = slave is not None and not (
                     self.layout.is_displayed(slave)
                 )
-                self._refresh_kinds(slave, fixed)
+                self._refresh_kinds(slave)
         finally:
             self._refreshing = False
 
@@ -354,7 +358,7 @@ A slave is a running code with its files, several views can display the same one
         panel = self.current_panel
         return panel.slave if panel.slave is not None else getattr(panel, "chosen_slave", None)
 
-    def _refresh_kinds(self, slave: ComputeSlave, fixed: bool):
+    def _refresh_kinds(self, slave: ComputeSlave):
         """Displays the panel types supported by a slave"""
         from scivianna.panel.panel_kinds import get_panel_kind, get_panel_kinds
 
@@ -364,7 +368,7 @@ A slave is a running code with its files, several views can display the same one
         current = get_panel_kind(self.current_panel)
         buttons = []
         for kind in get_panel_kinds(slave):
-            button = choice_button(kind, kind == current, disabled=fixed)
+            button = choice_button(kind, kind == current)
             if kind != current:
                 button.on_click(lambda _, kind=kind: self._set_slave(slave, kind))
             buttons.append(button)

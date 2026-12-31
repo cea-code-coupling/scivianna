@@ -64,6 +64,8 @@ class BokehPlotter1D(Plotter1D):
         # The legend must exist before the curves: Bokeh can not add it to a displayed figure
         self.fig.add_layout(Legend())
         theme.style_figure(self.fig)
+        self.fig.xgrid.grid_line_color = theme.colors["line"]
+        self.fig.ygrid.grid_line_color = theme.colors["line"]
 
     def _add_renderer(self, name: str):
         """Add a line renderer to the figure for the given plot name."""
