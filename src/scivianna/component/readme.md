@@ -10,6 +10,7 @@ The `component` module provides custom UI components for building interactive Sc
 | `gridstack_component.py` | GridStack layout component for resizable, draggable panels |
 | `overlay_component.py` | Frame of a view: name and buttons above the plot, with keyboard event support |
 | `tool_widgets.py` | Building blocks of the tool settings (captions, segmented choices, switches...) |
+| `sidebar_edge.py` | Invisible edge dragged to resize the settings |
 | `server_file_browser.py` | File browser component for server-side file navigation |
 | `splitjs_component.py` | Split-pane component using Split.js for resizable divisions |
 | `dist/` | Compiled JavaScript bundles for custom components |

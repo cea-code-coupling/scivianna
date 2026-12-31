@@ -7,7 +7,7 @@ import panel as pn
 import panel_material_ui as pmui
 
 from scivianna import theme
-from scivianna.theme import FONT, TOOL_WIDTH, colors, margins
+from scivianna.theme import FONT, colors, margins
 
 BARE_INPUT = {
     "& .MuiInputAdornment-root": {"display": "none"},
@@ -82,7 +82,7 @@ def note(content: str) -> pn.pane.HTML:
     pn.pane.HTML
         Text pane
     """
-    return text(content, margin=margins(2, 4), width=TOOL_WIDTH)
+    return text(content, margin=margins(2, 4), sizing_mode="stretch_width")
 
 
 def segmented(options: List[str], value: str) -> pmui.RadioButtonGroup:
@@ -101,7 +101,11 @@ def segmented(options: List[str], value: str) -> pmui.RadioButtonGroup:
         Choice widget
     """
     widget = pmui.RadioButtonGroup(
-        options=options, value=value, width=TOOL_WIDTH, margin=margins(2, 2), color="default"
+        options=options,
+        value=value,
+        sizing_mode="stretch_width",
+        margin=margins(2, 2),
+        color="default",
     )
     widget.sx = {
         "width": "100%",
@@ -197,7 +201,7 @@ def action_button(label: str, **params) -> pmui.Button:
     return pmui.Button(label=label, variant="outlined", **{"margin": margins(), **params})
 
 
-def compact(widget: Any, label: str, columns: int = 2) -> Any:
+def compact(widget: Any, label: str) -> Any:
     """Resizes a number field so several fit side by side in a :func:`fields_row`.
 
     Parameters
@@ -206,16 +210,15 @@ def compact(widget: Any, label: str, columns: int = 2) -> Any:
         Number field to edit
     label : str
         New label of the field
-    columns : int
-        Number of fields in the row
 
     Returns
     -------
     Any
         The given widget
     """
-    width = (TOOL_WIDTH - 10 * (columns - 1)) // columns
-    widget.param.update(label=label, width=width, margin=0, sx=BARE_INPUT)
+    widget.param.update(
+        label=label, width=None, sizing_mode="stretch_width", margin=0, sx=BARE_INPUT
+    )
     return widget
 
 
@@ -256,7 +259,7 @@ def switch(label: str, value: bool = False) -> pmui.Switch:
     pmui.Switch
         Switch widget
     """
-    return pmui.Switch(label=label, value=value, margin=margins(2, 2), width=TOOL_WIDTH)
+    return pmui.Switch(label=label, value=value, margin=margins(2, 2), sizing_mode="stretch_width")
 
 
 def settings_column(*widgets) -> pn.Column:
@@ -267,4 +270,4 @@ def settings_column(*widgets) -> pn.Column:
     pn.Column
         Column of widgets
     """
-    return pn.Column(*widgets, width=300, margin=(0, 0, 12, 0))
+    return pn.Column(*widgets, sizing_mode="stretch_width", margin=(0, 0, 12, 0))

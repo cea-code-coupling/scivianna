@@ -81,6 +81,7 @@ scivianna/
 │   │
 │   ├── component/
 │   │   ├── overlay_component.py    # Frame of a view: name line, buttons, figure
+│   │   ├── sidebar_edge.py         # Invisible edge dragged to resize the settings
 │   │   └── tool_widgets.py         # Building blocks of the tool settings (caption, segmented, switch...)
 │   │
 │   ├── theme.py                   # Colors and widget styles (light / dark)
@@ -488,8 +489,9 @@ panel.show()  # or use _show_panel from scivianna.notebook_tools
 5. **Parameter mismatch:** When implementing `compute_2D_data`, always use the new signature with `origin`, `size_u`, `size_v`. Never use `u_min`, `u_max`, `v_min`, `v_max` directly.
 6. **Shared slaves:** Several panels of a layout can display the same slave. Never terminate a slave because its panel is closed: use `layout.slaves` and `layout.remove_slave()`. An `EmptyPanel` has no slave (`panel.slave is None`).
 7. **Colors:** Read the colors in `scivianna.theme.colors` when building a widget, never write them in the code: the interface has a light and a dark version.
-8. **ELinks terminal browser:** When calling `.show()` in a terminal environment, Panel may attempt to open a text-based browser (ELinks). To avoid this, use `.servable()` and manually open the provided URL in your web browser, or run the application in a GUI environment.
-9. **VTK interface serialization:** After loading a serialized VTK layout, the interface's `.mesh` attribute is rebuilt by re-reading the saved file paths. Make sure the original file paths are still accessible when restoring from a pickle file.
+8. **Width of the settings:** The user can resize them. Give the widgets of an extension `sizing_mode="stretch_width"`, not a fixed width.
+9. **ELinks terminal browser:** When calling `.show()` in a terminal environment, Panel may attempt to open a text-based browser (ELinks). To avoid this, use `.servable()` and manually open the provided URL in your web browser, or run the application in a GUI environment.
+10. **VTK interface serialization:** After loading a serialized VTK layout, the interface's `.mesh` attribute is rebuilt by re-reading the saved file paths. Make sure the original file paths are still accessible when restoring from a pickle file.
 
 ---
 

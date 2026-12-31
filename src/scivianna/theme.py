@@ -19,8 +19,8 @@ from panel_material_ui.base import MaterialComponent
 
 FONT = "Inter, 'Segoe UI', system-ui, sans-serif"
 """Fonts of the interface, the first one available on the computer is used"""
-TOOL_WIDTH = 276
-"""Width of the widgets in the settings of a tool (px)"""
+SETTINGS_WIDTH = 300
+"""Width of the settings of a tool until the user resizes them (px)"""
 RADIUS = "6px"
 """Corner radius of the widgets"""
 FRAME_RADIUS = "8px"
@@ -259,6 +259,25 @@ label {{
     return viewable
 
 
+def stretch(viewable: pn.viewable.Viewable) -> pn.viewable.Viewable:
+    """Makes the widgets of a tool follow the width of the settings, which the user can resize.
+    The ones narrower than the settings keep their width.
+
+    Parameters
+    ----------
+    viewable : pn.viewable.Viewable
+        Widget, or layout of widgets
+
+    Returns
+    -------
+    pn.viewable.Viewable
+        The given viewable
+    """
+    for item in viewable.select(lambda v: (getattr(v, "width", None) or 0) >= 250):
+        item.param.update(width=None, sizing_mode="stretch_width")
+    return viewable
+
+
 def style_figure(figure: Figure, color_bar: ColorBar = None):
     """Applies the colors of the theme to a Bokeh figure.
 
@@ -279,6 +298,9 @@ def style_figure(figure: Figure, color_bar: ColorBar = None):
         axis.axis_line_color = colors["border"]
         axis.major_tick_line_color = colors["border"]
         axis.minor_tick_line_color = None
+
+    for grid in (*figure.xgrid, *figure.ygrid):
+        grid.grid_line_color = colors["line"]
 
     for legend in figure.legend:
         legend.background_fill_color = colors["surface"]

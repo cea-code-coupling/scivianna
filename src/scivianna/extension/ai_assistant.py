@@ -69,9 +69,8 @@ class AIAssistant(Extension):
                 enter_pressed=True,
                 size="small",
                 variant="outlined",
-                # sizing_mode="stretch_width",
+                sizing_mode="stretch_width",
                 margin=1,
-                width=200,
             )
             prompt_clear_button = pmui.IconButton(
                 label="Clear",

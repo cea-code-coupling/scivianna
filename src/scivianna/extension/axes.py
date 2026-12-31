@@ -19,7 +19,7 @@ from scivianna.component.tool_widgets import (
 from scivianna.enums import GeometryType
 from scivianna.extension.extension import Extension
 from scivianna.plotter_2d.generic_plotter import Plotter2D
-from scivianna.theme import TOOL_WIDTH, margins
+from scivianna.theme import margins
 
 if TYPE_CHECKING:
     from scivianna.panel.visualisation_panel import VisualizationPanel
@@ -369,9 +369,9 @@ The following keys are binded:
             Viewable to display in the extension tab
         """
         origin_row = fields_row(
-            compact(self.origin_x_inp, "x", 3),
-            compact(self.origin_y_inp, "y", 3),
-            compact(self.origin_z_inp, "z", 3),
+            compact(self.origin_x_inp, "x"),
+            compact(self.origin_y_inp, "y"),
+            compact(self.origin_z_inp, "z"),
         )
         size_column = pn.Column(
             caption("Size"),
@@ -383,10 +383,10 @@ The following keys are binded:
             lambda event: size_column.param.update(visible=event.new), "visible"
         )
 
-        flip_button = action_button("Flip left-right", width=133, margin=0)
+        flip_button = action_button("Flip left-right", sizing_mode="stretch_width", margin=0)
         flip_button.on_click(lambda _: self.panel.figure.param.update(key="f"))
         self.recompute_button.param.update(
-            label="Refresh", variant="outlined", width=133, margin=0
+            label="Refresh", variant="outlined", sizing_mode="stretch_width", margin=0
         )
 
         borders_switch = switch("Axes and plot tools", self.borders_displayed)
@@ -404,8 +404,7 @@ The following keys are binded:
         v_inputs = [self.v0_inp, self.v1_inp, self.v2_inp]
         for inputs in (u_inputs, v_inputs):
             for widget, name in zip(inputs, "xyz"):
-                compact(widget, name, 3)
-                widget.width = 76
+                compact(widget, name)
         vectors_card = pmui.Card(
             pn.Column(
                 caption("Horizontal axis", 2),
@@ -416,7 +415,7 @@ The following keys are binded:
             ),
             title="Any other plane",
             collapsed=True,
-            width=TOOL_WIDTH,
+            sizing_mode="stretch_width",
             margin=margins(8, 4),
             outlined=True,
             sx={

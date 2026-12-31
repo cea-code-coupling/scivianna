@@ -117,6 +117,7 @@ scivianna_example = [
     "c3po_coupling/*",
     "europe_grid/*",
     "image/*.png",
+    "image/demo/*.jpg",
     "med/*",
     "mandelbrot/*",
     "*/README.md",

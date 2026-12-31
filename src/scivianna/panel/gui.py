@@ -9,9 +9,10 @@ import panel_material_ui as pmui
 import param
 
 from scivianna import theme
+from scivianna.component.sidebar_edge import SidebarEdge
 from scivianna.extension.extension import Extension
 from scivianna.icon import get_icon
-from scivianna.theme import FONT, TOOL_WIDTH, colors
+from scivianna.theme import FONT, SETTINGS_WIDTH, colors
 
 Tool = Tuple[pmui.IconButton, pn.Column]
 """Button of the rail and its settings"""
@@ -45,11 +46,11 @@ class GUI(param.Parameterized):
             styles={"background": colors["chrome"]},
             margin=0,
         )
-        self.subject_pane = pn.pane.HTML("", margin=(12, 12, 0, 12), width=TOOL_WIDTH)
+        self.subject_pane = pn.pane.HTML("", margin=(12, 12, 0, 12), sizing_mode="stretch_width")
         self.settings = pn.Column(
             self.subject_pane,
             visible=False,
-            width=300,
+            width=SETTINGS_WIDTH,
             scroll="y",
             sizing_mode="stretch_height",
             margin=(theme.GAP, 0),
@@ -59,6 +60,17 @@ class GUI(param.Parameterized):
                 "border-radius": theme.FRAME_RADIUS,
             },
         )
+
+        self.edge = SidebarEdge(
+            size=SETTINGS_WIDTH,
+            default_size=SETTINGS_WIDTH,
+            color=colors["accent"],
+            visible=False,
+            margin=0,
+            sizing_mode="stretch_height",
+        )
+        """Right side of the settings, the user drags it to resize them"""
+        self.edge.param.watch(lambda event: self.settings.param.update(width=event.new), "size")
 
         self.param.watch(self.update_colors, "open")
 
@@ -89,6 +101,7 @@ class GUI(param.Parameterized):
     def update_colors(self, *args):
         """Updates the sidebar: when it is open, the active button is highlighted and its settings displayed."""
         self.settings.visible = self.open
+        self.edge.visible = self.open
         for button, column in self.buttons:
             active = self.open and button is self.active_extension[0]
             button.sx = theme.rail_button_sx(active)
@@ -144,7 +157,14 @@ class GUI(param.Parameterized):
         pn.Row
             GUI panel object
         """
-        return pn.Row(self.rail, self.settings, margin=0, sizing_mode="stretch_height")
+        return pn.Row(
+            self.rail,
+            self.settings,
+            self.edge,
+            margin=0,
+            sizing_mode="stretch_height",
+            styles={"z-index": "1"},
+        )
 
     def add_extension(self, extension: Extension):
         """Adds an Extension instance to the GUI
@@ -174,9 +194,10 @@ class GUI(param.Parameterized):
         if description:
             header.append(pn.widgets.TooltipIcon(value=description, margin=(0, 12, 0, 0)))
 
-        column = pn.Column(header, extension.make_gui(), width=300, margin=0)
+        column = pn.Column(header, extension.make_gui(), sizing_mode="stretch_width", margin=0)
         theme.dress(button)
         theme.dress(column)
+        theme.stretch(column)
 
         self.registered_extensions[extension] = (button, column)
         self.register_new_extension(button, column)

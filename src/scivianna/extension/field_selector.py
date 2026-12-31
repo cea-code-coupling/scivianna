@@ -777,10 +777,10 @@ If a color bar is used, you can decide to center it on zero.
             Viewable to display in the extension tab
         """
         self.field_color_selector.param.update(
-            label="Field", width=theme.TOOL_WIDTH, margin=theme.margins(6, 4)
+            label="Field", width=None, sizing_mode="stretch_width", margin=theme.margins(6, 4)
         )
         self.color_map_selector.param.update(
-            swatch_width=170, width=theme.TOOL_WIDTH, margin=theme.margins(0, 4)
+            swatch_width=130, width=None, sizing_mode="stretch_width", margin=theme.margins(0, 4)
         )
 
         # Fields with a text value have no scale, but the colors given to each text can change
@@ -794,7 +794,6 @@ If a color bar is used, you can decide to center it on zero.
 
         shuffle_button.on_click(shuffle_colors)
 
-        half_width = (theme.TOOL_WIDTH - 10) // 2
         range_column = pn.Column(
             caption("Scale"),
             self._make_scale_choice(),
@@ -802,7 +801,13 @@ If a color bar is used, you can decide to center it on zero.
             fields_row(compact(self.min_value, "Min"), compact(self.max_value, "Max")),
             fields_row(
                 *[
-                    pmui.Switch.from_param(tick.param.value, label="Fixed", width=half_width, margin=0)
+                    pmui.Switch.from_param(
+                        tick.param.value,
+                        label="Fixed",
+                        width=None,
+                        sizing_mode="stretch_width",
+                        margin=0,
+                    )
                     for tick in (self.min_activated, self.max_activated)
                 ]
             ),
@@ -820,7 +825,7 @@ If a color bar is used, you can decide to center it on zero.
             step=5,
             value=self.edge_offset.value,
             show_value=False,
-            width=theme.TOOL_WIDTH - 16,
+            sizing_mode="stretch_width",
             margin=(0, 20),
         )
         border_slider.param.watch(
@@ -833,7 +838,7 @@ If a color bar is used, you can decide to center it on zero.
             pn.pane.HTML(text_html("Darker"), margin=0),
             pn.layout.HSpacer(),
             pn.pane.HTML(text_html("Lighter"), margin=0),
-            width=theme.TOOL_WIDTH,
+            width=None, sizing_mode="stretch_width",
             margin=theme.margins(0, 0),
         )
 

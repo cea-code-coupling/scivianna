@@ -34,7 +34,7 @@ from scivianna.extension.extension import Extension
 from scivianna.icon import get_icon
 from scivianna.interface.generic_interface import CouplingInterface, Geometry2DPolygon, Geometry3D
 from scivianna.logging_config import get_logger
-from scivianna.theme import TOOL_WIDTH, margins
+from scivianna.theme import margins
 from scivianna.utils.polygonize_tools import PolygonCoords, PolygonElement
 
 logger = get_logger(__name__)
@@ -103,12 +103,17 @@ This extension allows defining the medcoupling field display parameters.
         self.slider_w = pmui.FloatSlider(label="W coordinate", visible=False, width=280)
 
         self.step_select = pmui.Select(
-            label="Time step", width=TOOL_WIDTH, margin=margins(6, 4)
+            label="Time step", width=None, sizing_mode="stretch_width", margin=margins(6, 4)
         )
         self.step_select.param.watch(self.change_step, "value")
         self.single_step_note = note("This field has a single result.")
         self.position_slider = pmui.EditableFloatSlider(
-            label="", step=0.01, format="0.00", width=TOOL_WIDTH - 8, margin=(0, 16)
+            label="",
+            step=0.01,
+            format="0.00",
+            width=None,
+            sizing_mode="stretch_width",
+            margin=(0, 16),
         )
         self.position_slider.param.watch(
             lambda event: self.slider_w.param.update(value=event.new), "value_throttled"

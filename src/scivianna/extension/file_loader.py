@@ -91,7 +91,7 @@ The file loader extension lets you browse files on the server file system to pro
             )
 
         self.loaded_names: Dict[str, pn.pane.HTML] = {
-            name: pn.pane.HTML("", margin=theme.margins(2, 2), width=theme.TOOL_WIDTH)
+            name: pn.pane.HTML("", margin=theme.margins(2, 2), sizing_mode="stretch_width")
             for name in self.file_browsers
         }
         """Text displaying the loaded file, for each file type"""
@@ -100,7 +100,10 @@ The file loader extension lets you browse files on the server file system to pro
         self.file_loader_list = []
         for name, browser in self.file_browsers.items():
             browser.select.param.update(
-                label="Browse the server", width=theme.TOOL_WIDTH, margin=theme.margins(8, 4)
+                label="Browse the server",
+                width=None,
+                sizing_mode="stretch_width",
+                margin=theme.margins(8, 4),
             )
             self.file_loader_list += [caption(str(name), 12), self.loaded_names[name], browser]
 

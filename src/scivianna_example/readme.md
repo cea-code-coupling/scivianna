@@ -34,14 +34,14 @@ demo = make_demo()
 demo.show()
 ```
 
-The demonstrator provides a navigation menu to switch between different examples.
+The front page presents the examples, and the dial at the bottom right switches between them. An example is created the first time it is opened. The ones with a missing dependency display the command to install it.
 
 ## Directory Structure
 
 ```
 scivianna_example/
 ├── demo.py                 # Main demonstrator entry point
-├── demo_description.md     # Demonstrator description
+├── interface_description.md # Presentation of the interface
 ├── llm_my_plot.py          # LLM integration through API example
 ├── image/                  # Demo images
 ├── c3po_coupling/          # C3PO coupling platform integration

@@ -23,7 +23,7 @@ from scivianna.icon import get_icon
 from scivianna.logging_config import get_logger
 from scivianna.plotter_2d.generic_plotter import Plotter2D
 from scivianna.slave import ComputeSlave
-from scivianna.theme import TOOL_WIDTH, colors, margins
+from scivianna.theme import colors, margins
 
 if TYPE_CHECKING:
     from scivianna.layout.generic_layout import GenericLayout
@@ -66,11 +66,11 @@ class NewSlaveForm:
             label="Code",
             options={"Choose a code": None, **layout.interface_names()},
             value=None,
-            width=TOOL_WIDTH,
+            sizing_mode="stretch_width",
             margin=(6, 0),
         )
-        self.file_column = pn.Column(margin=0, width=TOOL_WIDTH)
-        self.message = pn.pane.HTML("", margin=(2, 0), width=TOOL_WIDTH)
+        self.file_column = pn.Column(margin=0, sizing_mode="stretch_width")
+        self.message = pn.pane.HTML("", margin=(2, 0), sizing_mode="stretch_width")
         self.create_button = choice_button("Create", disabled=True)
         self.cancel_button = choice_button("Cancel")
 
@@ -85,7 +85,7 @@ class NewSlaveForm:
                 self.message,
                 pn.Row(self.create_button, self.cancel_button, margin=(8, 0), styles={"gap": "6px"}),
                 margin=margins(2, 2),
-                width=TOOL_WIDTH,
+                sizing_mode="stretch_width",
             )
         )
 
@@ -141,7 +141,8 @@ class NewSlaveForm:
             Path.home(),
         )
         for label, description in file_inputs:
-            browser = ServerFileBrowser(folder_path=folder, name=str(label), width=TOOL_WIDTH)
+            browser = ServerFileBrowser(folder_path=folder, name=str(label))
+            theme.stretch(browser.select)
             browser.select.param.update(label=description.rstrip("."), margin=(8, 0, 2, 0))
             browser.param.watch(
                 lambda change, label=label: self.set_file(label, change.new), "selected_file"
@@ -237,19 +238,21 @@ The buttons next to the name of a view split it, enlarge it or close it.
 A slave is a running code with its files, several views can display the same one.
 """
 
-        self.map = pn.Column(margin=margins(2, 2), width=TOOL_WIDTH)
+        self.map = pn.Column(margin=margins(2, 2), sizing_mode="stretch_width")
         """Map of the window, or list of the views"""
         self.keep_names_switch = switch("Keep names when settings close")
-        self.name_input = pmui.TextInput(label="Name", width=TOOL_WIDTH, margin=margins(12, 4))
+        self.name_input = pmui.TextInput(
+            label="Name", sizing_mode="stretch_width", margin=margins(12, 4)
+        )
 
         self.slave_select = pmui.Select(
-            label="Slave", options=[], width=TOOL_WIDTH, margin=margins(8, 4)
+            label="Slave", options=[], sizing_mode="stretch_width", margin=margins(8, 4)
         )
         self.new_slave_button = choice_button("+ New slave")
         self.remove_slave_button = choice_button("Remove slave", visible=False)
         self.new_slave_column = pn.Column(margin=0, visible=False)
         self.kind_caption = caption("Panel type", 4)
-        self.kind_row = wrapped_row(margin=margins(2, 2), width=TOOL_WIDTH)
+        self.kind_row = wrapped_row(margin=margins(2, 2), sizing_mode="stretch_width")
 
         self.click_switch = switch("Move to the point clicked")
         self.axes_switch = switch("Turn with the other views")
@@ -263,7 +266,7 @@ A slave is a running code with its files, several views can display the same one
         for widget in (self.click_switch, self.axes_switch, self.field_switch):
             widget.param.watch(self.change_links, "value")
 
-        self.layout_param_card = pn.Column(width=300, margin=0)
+        self.layout_param_card = pn.Column(sizing_mode="stretch_width", margin=0)
         """Widgets added by the layout"""
 
     def add_widget(self, widget: pn.widgets.Widget):
@@ -376,41 +379,45 @@ A slave is a running code with its files, several views can display the same one
     def _make_map(self) -> pn.viewable.Viewable:
         """Draws the views as they are arranged in the window, or lists them"""
         if self.can_edit_frames:
-            return self._map_item(self.layout.split_item, TOOL_WIDTH, MAP_HEIGHT)
+            return self._map_item(self.layout.split_item, MAP_HEIGHT)
         return pn.Column(
             *[
-                self._tile(panel, TOOL_WIDTH, 34)
+                self._tile(panel, 34)
                 for panel in self.layout.visualisation_panels.values()
             ],
             margin=0,
             styles={"gap": "5px"},
         )
 
-    def _map_item(self, item, width: float, height: float) -> pn.viewable.Viewable:
-        """Draws a split or a view in the given size"""
+    def _map_item(self, item, height: float) -> pn.viewable.Viewable:
+        """Draws a split or a view in the given height"""
         from scivianna.layout.split import SplitDirection, SplitItem
 
         if not isinstance(item, SplitItem):
-            return self._tile(item, width, height)
+            return self._tile(item, height)
 
         gap = 5
         factor = min(max(item.factor, 0.25), 0.75)
         if item.direction == SplitDirection.VERTICAL:
-            size = width - gap
-            first = self._map_item(item.panel_1, size * factor, height)
-            second = self._map_item(item.panel_2, size * (1 - factor), height)
+            views = [self._map_item(view, height) for view in (item.panel_1, item.panel_2)]
+            for view, part in zip(views, (factor, 1 - factor)):
+                view.styles = {**view.styles, "flex": f"{part} 1 0", "min-width": "0"}
             box = pn.Row
         else:
             size = height - gap
-            first = self._map_item(item.panel_1, width, size * factor)
-            second = self._map_item(item.panel_2, width, size * (1 - factor))
+            views = [
+                self._map_item(item.panel_1, size * factor),
+                self._map_item(item.panel_2, size * (1 - factor)),
+            ]
             box = pn.Column
-        return box(first, second, margin=0, styles={"gap": f"{gap}px"})
+        return box(*views, margin=0, sizing_mode="stretch_width", styles={"gap": f"{gap}px"})
 
-    def _tile(self, panel: "VisualizationPanel", width: float, height: float) -> pmui.Button:
+    def _tile(self, panel: "VisualizationPanel", height: float) -> pmui.Button:
         """Returns the button representing a view"""
         selected = panel.panel_name == self.layout.current_frame
-        button = choice_button(panel.panel_name, selected, width=int(width), height=int(height))
+        button = choice_button(
+            panel.panel_name, selected, sizing_mode="stretch_width", height=int(height)
+        )
         button.sx = {
             **button.sx,
             "width": "100%",

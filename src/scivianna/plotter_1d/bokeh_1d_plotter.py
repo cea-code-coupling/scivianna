@@ -172,15 +172,18 @@ class BokehPlotter1D(Plotter1D):
         names : List[str]
             List of displayed plots
         """
+        # The first colors of the palette can not be read on a dark background
+        colors = palette[5:] if theme.get_theme() == "dark" else palette
+
         for glyph_name, renderer in self.line_dict.items():
 
             renderer.visible = glyph_name in names
 
             if glyph_name in names:
-                renderer.glyph.line_color = palette[
+                renderer.glyph.line_color = colors[
                     0
                     if len(names) == 1
-                    else int(names.index(glyph_name) * (len(palette) - 1) / (len(names) - 1))
+                    else int(names.index(glyph_name) * (len(colors) - 1) / (len(names) - 1))
                 ]
 
         for legend in self.fig.legend:

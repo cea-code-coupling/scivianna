@@ -407,3 +407,21 @@ def test_grid_range_while_hidden():
     plotter.set_range((0.0, 2.0), (0.0, 1.0))
     assert (plotter.figure.x_range.start, plotter.figure.x_range.end) == (0.0, 2.0)
     assert (plotter.figure.y_range.start, plotter.figure.y_range.end) == (0.0, 1.0)
+
+
+def test_resize_settings(layout):
+    """The settings take the width chosen by the user, and their widgets follow it"""
+    gui = layout.gui
+    gui.open = False
+    assert not gui.edge.visible
+    gui.open = True
+    assert gui.edge.visible
+
+    gui.edge.size = 420
+    assert gui.settings.width == 420
+    gui.open = False
+    gui.open = True
+    assert gui.settings.width == 420
+
+    for _, column in gui.buttons:
+        assert not [w for w in column.select() if (w.width or 0) >= gui.edge.smallest]
