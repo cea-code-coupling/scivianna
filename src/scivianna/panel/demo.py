@@ -89,7 +89,10 @@ class Demonstrator:
 
         self.menu.param.watch(self.switch_app, "value")
 
-        self.apps = pmui.Row(*[g for g in guis.values()], sizing_mode="stretch_both")
+        # The hidden apps would count in the minimum width computed by Panel, wider than the window
+        self.apps = pmui.Row(
+            *[g for g in guis.values()], sizing_mode="stretch_both", min_width=1
+        )
 
         self.main_frame = DemoOverlay(
             app=self.apps, menu=self.menu, sizing_mode="stretch_both", margin=0
