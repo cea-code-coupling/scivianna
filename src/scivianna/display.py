@@ -37,6 +37,9 @@ ALL_INTERFACES = "0.0.0.0"
 START_TIMEOUT = 30.0
 """ Time given to the server to accept connections (s)
 """
+STOP_TIMEOUT = 10.0
+""" Time given to the server to stop (s)
+"""
 
 
 class PanelServer:
@@ -77,8 +80,11 @@ class PanelServer:
             self.stop()
 
     def stop(self):
-        """Stops the server. The slaves of the displayed panels are left running."""
+        """Stops the server and waits for its end. The slaves of the panels are left running."""
         self._thread.stop()
+        # Some Panel versions do not wait. A thread, as a callback of the server, can't join itself.
+        if threading.current_thread() is not self._thread:
+            self._thread.join(timeout=STOP_TIMEOUT)
 
 
 def _in_event_loop() -> bool:
