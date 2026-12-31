@@ -275,5 +275,4 @@ if __name__ == "__main__":
         address=ip_adress,
         websocket_origin=f"{ip_adress}:{port}",
         port=port,
-        threaded=True,
     )

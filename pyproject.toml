@@ -31,7 +31,8 @@ classifiers = [
 ]
 
 dependencies = [
-    "panel",
+    # Panel 1.10 with Bokeh 3.10: a server started in a thread fails once the script ends
+    "panel!=1.10.*",
     "matplotlib",
     "numpy",
     "shapely",
