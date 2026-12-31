@@ -5,7 +5,6 @@ from typing import Optional, Union
 
 import scivianna
 from scivianna.constants import GEOMETRY
-from scivianna.interface.med_interface import MEDInterface
 from scivianna.panel.panel_2d import Panel2D
 from scivianna.slave import ComputeSlave
 
@@ -30,6 +29,9 @@ def get_med_panel(geo: Optional[Union[str, Path]] = None, title: str = "MED") ->
     TypeError
         Argument type not implemented
     """
+    # Imported here for this module to be importable without medcoupling
+    from scivianna.interface.med_interface import MEDInterface
+
     if geo is None:
         geo = Path(scivianna.__file__).parent / "input_file" / "power.med"
     elif not isinstance(geo, (str, Path)):
