@@ -1562,7 +1562,7 @@ class MEDInterface(Geometry2DPolygon, Geometry3D, CouplingInterface):
 
 
 if __name__ == "__main__":
-    from scivianna.notebook_tools import _show_panel
+    from scivianna.display import show
     from scivianna.slave import ComputeSlave
 
     slave = ComputeSlave(MEDInterface)
@@ -1572,4 +1572,4 @@ if __name__ == "__main__":
         GEOMETRY,
     )
 
-    _show_panel(VisualizationPanel(slave, name="MED visualizer"))
+    show(VisualizationPanel(slave, name="MED visualizer"))

@@ -2,13 +2,12 @@
 
 from typing import Dict
 
-import panel as pn
-
 from scivianna.constants import X, Y, Z
+from scivianna.display import show
 from scivianna.enums import UpdateEvent
 from scivianna.layout.gridstack import GridStackLayout
-from scivianna.notebook_tools import get_med_panel
 from scivianna.panel.visualisation_panel import VisualizationPanel
+from scivianna_example.med.layout import get_med_panel
 
 
 def get_panel(_, return_slaves=False):
@@ -63,23 +62,4 @@ def get_template():
 
 
 if __name__ == "__main__":
-    #   Serving panel as main, file executed with a command : "python my_file.py"
-    import socket
-
-    ip_adress = socket.gethostbyname(socket.gethostname())
-
-    """
-        Catching a free port to provide to pn.serve
-    """
-    sock = socket.socket()
-    sock.bind((ip_adress, 0))
-    port = sock.getsockname()[1]
-    sock.close()
-
-    server = pn.serve(
-        get_template,
-        address=ip_adress,
-        websocket_origin=f"{ip_adress}:{port}",
-        port=port,
-        threaded=True,
-    )
+    show(get_template)

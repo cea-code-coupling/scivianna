@@ -5,7 +5,7 @@ import pytest
 from scivianna.constants import X, Y, Z
 from scivianna.enums import UpdateEvent
 from scivianna.layout.split import SplitDirection, SplitItem, SplitLayout
-from scivianna.notebook_tools import get_med_panel
+from scivianna_example.med.layout import get_med_panel
 
 
 def get_panel() -> SplitLayout:

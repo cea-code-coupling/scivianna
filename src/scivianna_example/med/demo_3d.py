@@ -7,7 +7,6 @@ from scivianna.constants import GEOMETRY, X, Y
 from scivianna.enums import UpdateEvent
 from scivianna.interface.med_interface import MEDInterface
 from scivianna.layout.split import SplitDirection, SplitItem, SplitLayout
-from scivianna.notebook_tools import _serve_panel, get_med_panel
 from scivianna.panel.panel_2d import Panel2D
 from scivianna.panel.panel_3d import Panel3D
 from scivianna.panel.visualisation_panel import VisualizationPanel
@@ -46,7 +45,6 @@ def get_panel(
 if __name__ == "__main__":
     if True:
         get_panel(None).show()
-        # _serve_panel(get_panel_function=get_panel)
     else:
         slave = ComputeSlave(MEDInterface)
         slave.read_file(Path(scivianna.__file__).parent / "input_file" / "power.med", GEOMETRY)

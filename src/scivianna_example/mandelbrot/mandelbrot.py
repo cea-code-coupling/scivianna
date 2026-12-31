@@ -409,6 +409,6 @@ def make_panel(
 
 
 if __name__ == "__main__":
-    from scivianna.notebook_tools import _serve_panel
+    from scivianna.display import show
 
-    _serve_panel(get_panel_function=make_panel, title="Mandelbrot set")
+    show(lambda: make_panel(None), title="Mandelbrot set")

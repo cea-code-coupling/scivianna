@@ -234,7 +234,7 @@ class StructuredMeshInterface(Geometry2DPolygon):
 
 
 if __name__ == "__main__":
-    from scivianna.notebook_tools import _show_panel
+    from scivianna.display import show
     from scivianna.panel.visualisation_panel import VisualizationPanel
     from scivianna.slave import ComputeSlave
 
@@ -265,4 +265,4 @@ if __name__ == "__main__":
         None,
     )
 
-    _show_panel(VisualizationPanel(slave, name="StructuredMesh visualizer"))
+    show(VisualizationPanel(slave, name="StructuredMesh visualizer"))

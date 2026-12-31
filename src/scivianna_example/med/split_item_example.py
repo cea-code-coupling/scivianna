@@ -4,9 +4,9 @@ from pathlib import Path
 
 import scivianna
 from scivianna.constants import GEOMETRY, X, Y, Z
+from scivianna.display import show
 from scivianna.enums import UpdateEvent
 from scivianna.layout.split import SplitDirection, SplitItem, SplitLayout
-from scivianna.notebook_tools import _serve_panel, get_med_panel
 from scivianna.panel.panel_2d import Panel2D
 from scivianna.slave import ComputeSlave
 
@@ -41,4 +41,4 @@ def get_panel(_, return_slaves=False) -> SplitLayout:
 
 
 if __name__ == "__main__":
-    _serve_panel(get_panel_function=get_panel)
+    show(lambda: get_panel(None))

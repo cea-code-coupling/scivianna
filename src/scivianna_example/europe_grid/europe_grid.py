@@ -469,7 +469,6 @@ def make_europe_panel(_, return_slaves: bool = False) -> SplitLayout:
 
 
 if __name__ == "__main__":
-    # from scivianna.notebook_tools import _serve_panel
+    from scivianna.display import show
 
-    make_europe_panel(None).main_frame.show()
-    # _serve_panel(get_panel_function=make_europe_panel, title="Europe grid")
+    show(lambda: make_europe_panel(None), title="Europe grid")

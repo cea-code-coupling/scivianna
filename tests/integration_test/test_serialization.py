@@ -37,7 +37,8 @@ scivianna.utils._testing = True
 def test_serialize_slave():
     """Serialize a slave and check it can be restored."""
     from scivianna.interface.med_interface import MEDInterface
-    from scivianna_example.med.split_item_example import get_med_panel, get_panel
+    from scivianna_example.med.layout import get_med_panel
+    from scivianna_example.med.split_item_example import get_panel
     slave = None
     slave2 = None
     try:
@@ -78,7 +79,8 @@ def test_serialize_slave():
 @pytest.mark.medcoupling
 def test_serialize_panel_2d():
     """Serialize a 2D panel and check it can be restored."""
-    from scivianna_example.med.split_item_example import get_med_panel, get_panel
+    from scivianna_example.med.layout import get_med_panel
+    from scivianna_example.med.split_item_example import get_panel
     slave = None
     slave2 = None
     try:
@@ -152,7 +154,7 @@ def test_serialize_panel_2d():
 @pytest.mark.medcoupling
 def test_serialize_split():
     """Serialize a split layout and check it can be restored."""
-    from scivianna_example.med.split_item_example import get_med_panel, get_panel
+    from scivianna_example.med.split_item_example import get_panel
     new_layout = None
     try:
         panel, slaves = get_panel(None, True)

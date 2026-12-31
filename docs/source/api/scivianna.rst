@@ -41,10 +41,10 @@ scivianna.enums module
    :undoc-members:
    :show-inheritance:
 
-scivianna.notebook\_tools module
---------------------------------
+scivianna.display module
+------------------------
 
-.. automodule:: scivianna.notebook_tools
+.. automodule:: scivianna.display
    :members:
    :undoc-members:
    :show-inheritance:

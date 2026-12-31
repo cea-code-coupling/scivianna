@@ -38,6 +38,9 @@ The `VisualizationPanel` is the base class for all visualization panels:
 
 | Method | Purpose |
 |--------|---------|
+| `show()` | Display the panel in the local web browser |
+| `serve(address, port)` | Start a server displaying the panel |
+| `open_window()` | Display the panel in a native window (requires `scivianna[window]`) |
 | `recompute()` | Refresh the panel display |
 | `get_slave()` | Return the data slave |
 | `duplicate()` | Create a copy of the panel |

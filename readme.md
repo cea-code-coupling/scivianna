@@ -32,6 +32,9 @@ pip install scivianna[coupling]
 
 # Graph visualization (ReactFlow canvas)
 pip install scivianna[graph]
+
+# Native window (pywebview)
+pip install scivianna[window]
 ```
 
 ## Quick Start
@@ -52,6 +55,39 @@ panel = Panel2D(slave, name="My Panel")
 # Display
 panel.show()
 ```
+
+### Display Options
+
+| Panel method | Function in `scivianna.display` | Purpose |
+|---|---|---|
+| `panel.show()` | `show(target)` | Open in the web browser of this machine |
+| `panel.serve()` | `serve(target)` | Start a server and return it (`.url`, `.wait()`, `.stop()`) |
+| `panel.open_window()` | `open_window(target)` | Open in a native window (`scivianna[window]`) |
+
+The functions accept a panel, a layout, or a function without argument building one, called for each session.
+`open_window` also accepts the URL of a running server. On Linux, pywebview needs GTK or Qt, for example `pip install pywebview[qt]`.
+
+**From a distant machine**, start the server where the data is:
+
+```python
+panel.serve(port=5006)
+```
+
+It listens on `127.0.0.1`. VS Code forwards the port automatically in a remote session; otherwise forward it with SSH:
+
+```bash
+ssh -N -L 5006:localhost:5006 user@host
+```
+
+Then open http://localhost:5006 in a browser, or in a window:
+
+```bash
+python -m scivianna.display http://localhost:5006
+```
+
+Keep the same port on both sides. If it must differ, for example 5007 locally, use `serve(allowed_origins=["localhost:5007"])`.
+
+`serve(address="0.0.0.0")` exposes the server to the network. There is no authentication, and the interface can browse and load files of the machine.
 
 ### Running the Demonstrator
 Scivianna includes a `scivianna_example` module with several demonstration cases.

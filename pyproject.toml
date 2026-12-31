@@ -65,6 +65,9 @@ graph = [
     "pydantic",
     "scivianna-graph>=0.2.0"
 ]
+window = [
+    "pywebview",
+]
 test = [
     "pytest-xdist",
     "flake8",
