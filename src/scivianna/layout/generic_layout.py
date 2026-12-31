@@ -77,6 +77,8 @@ class GenericLayout:
 
         self.keep_names = False
         """Display the name of the views even if the settings are closed"""
+        self.enlarged_frame: Optional[str] = None
+        """Name of the only displayed panel, None if they are all displayed"""
         self.fixed_panels: Set[str] = set()
         """Panels fed by a coupling: they can not be renamed, closed or given another slave"""
         self._slaves: List[ComputeSlave] = []
@@ -309,10 +311,11 @@ class GenericLayout:
         Raises
         ------
         ValueError
-            The new name is empty or already used
+            The new name is empty or already used, or the panel is used by a coupling
         """
         if new_name == old_name:
             return
+        self._check_not_fixed(old_name)
         if not new_name or new_name in self.visualisation_panels:
             raise ValueError(f"Panel name {new_name!r} is empty or already used.")
 
@@ -326,7 +329,14 @@ class GenericLayout:
         ]
         if self.current_frame == old_name:
             self.current_frame = new_name
+        if self.enlarged_frame == old_name:
+            self.enlarged_frame = new_name
         self.refresh()
+
+    def _check_not_fixed(self, panel_name: str):
+        """Raises a ValueError if a panel is used by a coupling"""
+        if panel_name in self.fixed_panels:
+            raise ValueError(f"Panel {panel_name} is used by the coupling, it can not be changed.")
 
     def _named_contents(self) -> List[Dict]:
         """Returns the dictionaries whose keys are the panel names"""

@@ -158,7 +158,8 @@ class Overlay(ReactiveHTML):
                 const get = (n) => columns && (columns.get ? columns.get(n) : columns[n]);
                 if (!get("xs") || !get("ys")) continue;
                 const dx = extent(get("xs")), dy = extent(get("ys"));
-                if (!isFinite(dx[0]) || !isFinite(dy[0])) break;
+                // No scale can be deduced from a point or a line
+                if (!(dx[1] > dx[0] && dy[1] > dy[0])) break;
                 const margin = Math.min(
                     ((x[1] - x[0]) / (dx[1] - dx[0]) - 1) / 2,
                     ((y[1] - y[0]) / (dy[1] - dy[0]) - 1) / 2,
@@ -228,6 +229,7 @@ class Overlay(ReactiveHTML):
         state.chosen = state.chosen || new Map();
         state.unsent = state.unsent || new Set();
         state.sent = state.sent || new Map();
+        state.timers = state.timers || [];
         if (!state.pointerHandler) {
             state.pointerHandler = (event) => {
                 state.pressed = event.type == "pointerdown";

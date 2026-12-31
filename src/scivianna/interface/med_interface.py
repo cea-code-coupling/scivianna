@@ -118,6 +118,16 @@ This extension allows defining the medcoupling field display parameters.
         self.position_slider.param.watch(
             lambda event: self.slider_w.param.update(value=event.new), "value_throttled"
         )
+        self.position_column = pn.Column(
+            caption("Position along the normal axis"),
+            self.position_slider,
+            margin=0,
+            sizing_mode="stretch_width",
+            visible=False,
+        )
+        self.slider_w.param.watch(
+            lambda event: self.position_column.param.update(visible=event.new), "visible"
+        )
         self.slider_w.param.watch(self._update_position_slider, ["start", "end", "value"])
 
         self.valid = True
@@ -178,7 +188,7 @@ This extension allows defining the medcoupling field display parameters.
             value=current if current in options.values() else None,
             disabled=len(options) < 2,
         )
-        self.single_step_note.visible = len(options) < 2
+        self.single_step_note.visible = len(options) == 1
 
     def change_step(self, event):
         """Displays the selected time step
@@ -196,9 +206,11 @@ This extension allows defining the medcoupling field display parameters.
 
         # The couple is not valid between the two changes, the plot is updated once
         restoring, self._restoring = self._restoring, True
-        self.iteration_input.value = iteration
-        self.order_input.value = order
-        self._restoring = restoring
+        try:
+            self.iteration_input.value = iteration
+            self.order_input.value = order
+        finally:
+            self._restoring = restoring
         self._update_steps()
         self.recompute()
 
@@ -369,8 +381,7 @@ This extension allows defining the medcoupling field display parameters.
         return settings_column(
             self.step_select,
             self.single_step_note,
-            caption("Position along the normal axis"),
-            self.position_slider,
+            self.position_column,
         )
 
     def to_json(self) -> dict:

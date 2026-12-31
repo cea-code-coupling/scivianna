@@ -9,15 +9,19 @@ import panel as pn
 
 from scivianna import theme
 from scivianna.component.server_file_browser import ServerFileBrowser
-from scivianna.component.tool_widgets import caption, settings_column, text_html
+from scivianna.component.tool_widgets import action_button, caption, settings_column, text_html
 from scivianna.constants import GEOMETRY
 from scivianna.extension.extension import Extension
 from scivianna.icon import get_icon
+from scivianna.logging_config import get_logger
 from scivianna.plotter_2d.generic_plotter import Plotter2D
 
 if TYPE_CHECKING:
     from scivianna.panel.visualisation_panel import VisualizationPanel
     from scivianna.slave import ComputeSlave
+
+
+logger = get_logger(__name__)
 
 
 class FileLoader(Extension):
@@ -70,9 +74,7 @@ The file loader extension lets you browse files on the server file system to pro
 
                 self.slave.read_file(file_path, browser_name)
 
-                self.panel.trigger_on_file_load(file_path, browser_name)
-                if self.panel.file_load_callback is not None:
-                    self.panel.file_load_callback(self.panel, file_path, browser_name)
+                self._tell_file_loaded(file_path, browser_name)
 
         file_input_list = self.slave.get_file_input_list()
 
@@ -107,6 +109,48 @@ The file loader extension lets you browse files on the server file system to pro
             )
             self.file_loader_list += [caption(str(name), 12), self.loaded_names[name], browser]
 
+        self.reload_button = action_button("Reload files")
+        self.reload_button.on_click(self.reload_files)
+        self._update_reload_button()
+
+    def _tell_file_loaded(self, file_path: str, file_key: str):
+        """Updates the panel, and the other ones displaying the slave, after a file was read"""
+        self.panel.trigger_on_file_load(file_path, file_key)
+        self.panel.recompute()
+        if self.panel.file_load_callback is not None:
+            self.panel.file_load_callback(self.panel, file_path, file_key)
+
+    def _last_files(self) -> Dict[str, str]:
+        """Returns the last file of each type read by the slave, in the order they were read"""
+        files = {}
+        for path, label in self.slave.file_read:
+            files.pop(label, None)
+            files[label] = path
+        return files
+
+    def _update_reload_button(self):
+        """The files can be read again if they are all on the disk, not given as python objects"""
+        files = self._last_files().values()
+        self.reload_button.visible = len(files) > 0 and all(
+            isinstance(path, (str, Path)) and os.path.isfile(path) for path in files
+        )
+
+    def reload_files(self, *args):
+        """Reads the files again, to display what changed on the disk"""
+        files = self._last_files()
+        missing = [str(path) for path in files.values() if not os.path.isfile(path)]
+        if missing:
+            logger.error("Files not found: %s", missing)
+            if pn.state.notifications is not None:
+                pn.state.notifications.error(f"File not found: {missing[0]}", duration=5000)
+            return
+
+        self.slave.reset()
+        for label, path in files.items():
+            self.slave.read_file(path, label)
+        for label, path in files.items():
+            self._tell_file_loaded(path, label)
+
     def update_loaded_names(self):
         """Displays the name of the last file of each type read by the slave"""
         for name, pane in self.loaded_names.items():
@@ -133,6 +177,7 @@ The file loader extension lets you browse files on the server file system to pro
             Key associated to the loaded file
         """
         self.update_loaded_names()
+        self._update_reload_button()
 
     def make_gui(
         self,
@@ -144,7 +189,7 @@ The file loader extension lets you browse files on the server file system to pro
         pn.viewable.Viewable
             Viewable to display in the extension tab
         """
-        return settings_column(*self.file_loader_list)
+        return settings_column(*self.file_loader_list, self.reload_button)
 
     def to_json(self) -> dict:
         """Returns a dictionary with the information required to rebuild the extension.

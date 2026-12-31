@@ -611,7 +611,8 @@ If a color bar is used, you can decide to center it on zero.
 
     @pn.io.hold()
     def on_file_load(self, file_path: str, file_key: str):
-        """Function called when the user requests a change of field on the GUI
+        """Function called when the user loads a file. The displayed field is kept if the slave
+        still has it.
 
         Parameters
         ----------
@@ -620,8 +621,10 @@ If a color bar is used, you can decide to center it on zero.
         file_key : str
             Key associated to the loaded file
         """
-        self.field_color_selector.options = list(self.slave.get_labels(self.panel.panel_type))
-        self.field_color_selector.value = self.field_color_selector.options[0]
+        field = self.field_color_selector.value
+        labels = list(self.slave.get_labels(self.panel.panel_type))
+        self.field_color_selector.options = labels
+        self.field_color_selector.value = field if field in labels else labels[0]
 
     def on_updated_data(self, data: Union[Data2D, "DataGraph"]):
         """Function called when the displayed data is being updated. Extension can edit the data on its way to the plotter.
@@ -670,9 +673,11 @@ If a color bar is used, you can decide to center it on zero.
                     "This field has zero or negative values: the scale is set back to linear.",
                     duration=5000,
                 )
-                self._restoring = True
+            restoring, self._restoring = self._restoring, True
+            try:
                 self.log_scale.value = False
-                self._restoring = False
+            finally:
+                self._restoring = restoring
 
         min_val, min_max = set_colors_list(
             data,
@@ -716,6 +721,9 @@ If a color bar is used, you can decide to center it on zero.
     def is_log_possible(self, data: Data2D) -> bool:
         """Tells whether the values can be displayed with a logarithmic scale
 
+        The scale is only used by the fields colored from their values. The other ones ignore it:
+        there is nothing to refuse, and the choice is kept for the next field.
+
         Parameters
         ----------
         data : Data2D
@@ -745,20 +753,26 @@ If a color bar is used, you can decide to center it on zero.
                 return "Around 0"
             return "Log" if self.log_scale.value else "Linear"
 
+        editing = False
         scale = segmented(["Linear", "Log", "Around 0"], current_scale())
 
         def edit_ticks(event):
             if event.new is None or event.new == current_scale():
                 return
-            # Both ticks may change, the plot is updated once
+            # Both ticks may change, the plot is updated once and the choice does not follow them
+            nonlocal editing
             restoring, self._restoring = self._restoring, True
-            self.log_scale.value = event.new == "Log"
-            self.center_colormap_on_zero_tick.value = event.new == "Around 0"
-            self._restoring = restoring
+            editing = True
+            try:
+                self.log_scale.value = event.new == "Log"
+                self.center_colormap_on_zero_tick.value = event.new == "Around 0"
+            finally:
+                editing = False
+                self._restoring = restoring
             self.trigger_update()
 
         def edit_scale(*_):
-            if not self._restoring or scale.value != current_scale():
+            if not editing:
                 scale.value = current_scale()
 
         scale.param.watch(edit_ticks, "value")
@@ -783,7 +797,15 @@ If a color bar is used, you can decide to center it on zero.
             swatch_width=130, width=None, sizing_mode="stretch_width", margin=theme.margins(0, 4)
         )
 
-        # Fields with a text value have no scale, but the colors given to each text can change
+        # Fields with a text value have no scale, but the colors given to each text can change. The
+        # seed is displayed, to get the same colors in another session
+        self.coloring_seed.param.update(
+            label="Color seed",
+            format="0",
+            width=None,
+            sizing_mode="stretch_width",
+            margin=theme.margins(12, 4),
+        )
         shuffle_button = action_button("Shuffle colors", visible=self.coloring_seed.visible)
         self.coloring_seed.param.watch(
             lambda event: shuffle_button.param.update(visible=event.new), "visible"
@@ -846,6 +868,7 @@ If a color bar is used, you can decide to center it on zero.
             self.field_color_selector,
             caption("Color map"),
             self.color_map_selector,
+            self.coloring_seed,
             shuffle_button,
             range_column,
             caption("Cell borders"),

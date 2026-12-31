@@ -294,7 +294,11 @@ def load_slave_from_file(
     """
     file_path = Path(file_path)
     slave = ComputeSlave(interface_class)
-    slave.load(file_path, include_files=include_files)
+    try:
+        slave.load(file_path, include_files=include_files)
+    except Exception:
+        slave.terminate()
+        raise
     return slave
 
 
@@ -1207,43 +1211,48 @@ def load_layout_from_zip(
         # Slaves are loaded once, then given to the panels displaying them.
         # Files saved by former versions have no slave list: each panel loads its own.
         slaves = {}
-        for slave_info in layout_data.get("slaves", []):
-            interface_key = slave_info["interface_key"]
-            if interface_key not in INTERFACES:
-                raise KeyError(f"Interface '{interface_key}' not found in INTERFACES dictionary")
-            slaves[slave_info["data_file"]] = load_slave_from_file(
-                temp_path / slave_info["data_file"],
-                INTERFACES[interface_key],
-                include_files=include_files,
+        try:
+            for slave_info in layout_data.get("slaves", []):
+                interface_key = slave_info["interface_key"]
+                if interface_key not in INTERFACES:
+                    raise KeyError(f"Interface '{interface_key}' not found in INTERFACES dictionary")
+                slaves[slave_info["data_file"]] = load_slave_from_file(
+                    temp_path / slave_info["data_file"],
+                    INTERFACES[interface_key],
+                    include_files=include_files,
+                )
+
+            # Rebuild the split item structure with pre-loaded data
+            split_item = _deserialize_split_item(
+                layout_data["split_item"], layout_data, temp_path, include_files, slaves
             )
 
-        # Rebuild the split item structure with pre-loaded data
-        split_item = _deserialize_split_item(
-            layout_data["split_item"], layout_data, temp_path, include_files, slaves
-        )
+            # Create the layout instance
+            layout = SplitLayout(split_item=split_item)
+            layout.keep_names = layout_data.get("keep_names", False)
+            for slave in slaves.values():
+                layout.add_slave(slave)
 
-        # Create the layout instance
-        layout = SplitLayout(split_item=split_item)
-        layout.keep_names = layout_data.get("keep_names", False)
-        for slave in slaves.values():
-            layout.add_slave(slave)
+            # Restore time_widget if it was saved
+            time_widget_data = layout_data.get("time_widget")
+            if time_widget_data is not None:
+                from scivianna.extension.coupling import CouplingExtension
 
-        # Restore time_widget if it was saved
-        time_widget_data = layout_data.get("time_widget")
-        if time_widget_data is not None:
-            from scivianna.extension.coupling import CouplingExtension
+                layout.time_widget = CouplingExtension(layout, None, None, None)
+                CouplingExtension.from_json(layout.time_widget, time_widget_data)
+                layout.gui.add_extension(layout.time_widget)
 
-            layout.time_widget = CouplingExtension(layout, None, None, None)
-            CouplingExtension.from_json(layout.time_widget, time_widget_data)
-            layout.gui.add_extension(layout.time_widget)
+                for panel in layout.visualisation_panels.values():
+                    panel.panel_coupling_extension = layout.time_widget
 
-            for panel in layout.visualisation_panels.values():
-                panel.panel_coupling_extension = layout.time_widget
+            # Set the current frame
+            layout.set_to_frame(layout_data["current_frame"])
 
-        # Set the current frame
-        layout.set_to_frame(layout_data["current_frame"])
-
-        return layout
+            return layout
+        except Exception:
+            for slave in slaves.values():
+                slave.terminate()
+            raise
 
 
 def _extract_panel_to_temp_zip(
@@ -1393,7 +1402,7 @@ def _deserialize_split_item(
     full_data: Dict,
     temp_path: Path = None,
     include_files: bool = True,
-    slaves: Dict[str, ComputeSlave] = {},
+    slaves: Optional[Dict[str, ComputeSlave]] = None,
 ) -> Union["SplitItem", "VisualizationPanel"]:
     """
     Recursively deserializes a SplitItem from a dictionary.
@@ -1411,7 +1420,7 @@ def _deserialize_split_item(
         Temporary directory path containing extracted zip contents
     include_files : bool
         If True, includes loaded files in the slave deserialization
-    slaves : Dict[str, ComputeSlave]
+    slaves : Optional[Dict[str, ComputeSlave]]
         Slaves already loaded, by data file
 
     Returns
@@ -1435,7 +1444,7 @@ def _deserialize_split_item(
         return EmptyPanel(data["panel_name"])
     elif data["type"] in ("Panel1D", "Panel2D", "Panel3D", "PanelDataFrame", "PanelGraph"):
         panel_name = data["panel_name"]
-        slave = slaves.get(full_data["panels"][panel_name]["data_file"])
+        slave = (slaves or {}).get(full_data["panels"][panel_name]["data_file"])
         panel_json_data = data.get("panel_json", {})
         extensions = data.get("extensions", [])
         extensions_data = data.get("extensions_data", {})

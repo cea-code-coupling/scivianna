@@ -17,6 +17,10 @@ from bokeh.models import ColorBar
 from bokeh.plotting import figure as Figure
 from panel_material_ui.base import MaterialComponent
 
+from scivianna.logging_config import get_logger
+
+logger = get_logger(__name__)
+
 FONT = "Inter, 'Segoe UI', system-ui, sans-serif"
 """Fonts of the interface, the first one available on the computer is used"""
 SETTINGS_WIDTH = 300
@@ -99,11 +103,18 @@ def set_theme(name: str):
             pn.config.theme = "dark" if name == "dark" else "default"
 
     # In a notebook, the page belongs to the user: only the scivianna components are styled.
-    if "ipykernel" not in sys.modules:
+    if not _in_notebook():
         if _state["css"] in pn.config.raw_css:
             pn.config.raw_css.remove(_state["css"])
         _state["css"] = _page_css()
         pn.config.raw_css.append(_state["css"])
+
+
+def _in_notebook() -> bool:
+    """Tells whether the code runs in a notebook. Having ipykernel imported is not enough."""
+    ipython = sys.modules.get("IPython")
+    shell = ipython.get_ipython() if ipython is not None else None
+    return getattr(shell, "kernel", None) is not None
 
 
 def get_theme() -> str:
@@ -221,7 +232,7 @@ def _default_sx(widget: MaterialComponent) -> Dict[str, Any]:
 
 def dress(viewable: pn.viewable.Viewable) -> pn.viewable.Viewable:
     """Gives the scivianna style to every widget of a viewable. The style already set on a widget
-    is kept.
+    is kept: a selector already in its ``sx`` replaces the whole default one.
 
     Parameters
     ----------
@@ -386,4 +397,8 @@ def margins(top: int = 4, bottom: int = 4) -> Tuple[int, int, int, int]:
     return (top, 12, bottom, 12)
 
 
-set_theme(os.environ.get("SCIVIANNA_THEME", "light"))
+_requested = os.environ.get("SCIVIANNA_THEME", "light")
+if _requested not in THEMES:
+    logger.warning("Unknown SCIVIANNA_THEME %r, the light theme is used.", _requested)
+    _requested = "light"
+set_theme(_requested)

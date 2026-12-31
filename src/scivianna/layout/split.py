@@ -103,8 +103,6 @@ class SplitLayout(GenericLayout):
         """
 
         self.split_item = split_item
-        self.enlarged_frame: Optional[str] = None
-        """Name of the only displayed panel, None if they are all displayed"""
         self._splits: List[Tuple[Union[SplitJSVertical, SplitJSHorizontal], SplitItem]] = []
         """Displayed splits and the item they come from"""
 
@@ -439,11 +437,6 @@ class SplitLayout(GenericLayout):
             item.panel_1 = self._replace_split(old, new, item.panel_1)
             item.panel_2 = self._replace_split(old, new, item.panel_2)
         return item
-
-    def _check_not_fixed(self, panel_name: str):
-        """Raises a ValueError if a panel is used by a coupling"""
-        if panel_name in self.fixed_panels:
-            raise ValueError(f"Panel {panel_name} is used by the coupling, it can not be changed.")
 
     @pn.io.hold()
     def set_slave(

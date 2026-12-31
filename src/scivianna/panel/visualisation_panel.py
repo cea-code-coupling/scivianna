@@ -5,7 +5,6 @@ This module provides the abstract base class for all visualization panels,
 defining the common interface and lifecycle methods.
 """
 
-import html
 from typing import Callable, Dict, List, Optional, Tuple, Type, Union
 
 import panel as pn
@@ -27,6 +26,11 @@ from scivianna.slave import ComputeSlave
 logger = get_logger(__name__)
 
 pn.config.inline = True
+
+
+def _literal(text: str) -> str:
+    """Returns a text displayed as it is by a Markdown widget, its symbols are HTML entities"""
+    return "".join(c if c.isalnum() or c.isspace() else f"&#{ord(c)};" for c in text)
 
 
 class VisualizationPanel(pn.viewable.Viewer):
@@ -222,8 +226,8 @@ class VisualizationPanel(pn.viewable.Viewer):
     def update_title(self):
         """Updates the panel name and the displayed field in the name line"""
         field = self.field_label()
-        self.title_typo.object = f"**{html.escape(self.panel_name)}**"
-        self.field_typo.object = html.escape(field)
+        self.title_typo.object = f"**{_literal(self.panel_name)}**"
+        self.field_typo.object = _literal(field)
         self.figure.full_title = f"{self.panel_name} - {field}" if field else self.panel_name
 
     def update_view_buttons(self, visible: List[str], selected: bool, enlarged: bool = False):

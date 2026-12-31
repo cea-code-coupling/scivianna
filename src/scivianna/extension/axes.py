@@ -342,6 +342,10 @@ The following keys are binded:
         )
         self.update_widgets_visibility()
 
+    def flip_horizontal_axis(self, *args):
+        """Displays the other side of the slice: the horizontal axis changes direction"""
+        self.panel.set_coordinates(u=[-e for e in self.panel.u], v=self.panel.v)
+
     @pn.io.hold()
     def toggle_axis_visibility(self, *args, **kwargs):
         """Hides and shows the figure axis
@@ -384,7 +388,7 @@ The following keys are binded:
         )
 
         flip_button = action_button("Flip left-right", sizing_mode="stretch_width", margin=0)
-        flip_button.on_click(lambda _: self.panel.figure.param.update(key="f"))
+        flip_button.on_click(self.flip_horizontal_axis)
         self.recompute_button.param.update(
             label="Refresh", variant="outlined", sizing_mode="stretch_width", margin=0
         )

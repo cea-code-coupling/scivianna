@@ -1,5 +1,7 @@
 """Tests for the frames of the layouts: split, close, slaves, links, save and restore."""
 
+import html
+
 import panel as pn
 import pytest
 
@@ -248,7 +250,8 @@ def test_rename(layout):
     layout.layout_extension.name_input.value = "<C>"
     assert list(layout.visualisation_panels) == ["<C>", "B"]
     assert layout.current_frame == "<C>"
-    assert "&lt;C&gt;" in layout.visualisation_panels["<C>"].title_typo.object
+    title = layout.visualisation_panels["<C>"].title_typo.object
+    assert "<" not in title and html.unescape(title) == "**<C>**"
     layout.layout_extension.name_input.value = "B"
     assert layout.layout_extension.name_input.value == "<C>"
     layout.split("<C>")
@@ -289,6 +292,8 @@ def test_fixed_panels(layout):
         layout.close_panel("A")
     with pytest.raises(ValueError):
         layout.set_slave("A", None)
+    with pytest.raises(ValueError):
+        layout.rename_panel("A", "C")
     assert layout.layout_extension.name_input.disabled
     assert layout.layout_extension.fixed_note.visible
     name = layout.split("A")
@@ -347,6 +352,7 @@ def test_save_restore(layout, tmp_path):
         assert restored.split_item.factor == pytest.approx(0.3)
         assert restored.keep_names
         assert len(restored.slaves) == 2
+        assert len(restored.visualisation_panels[empty]._slaves) == 2
         panels = restored.visualisation_panels
         assert panels["A"].slave is panels["B"].slave
         assert panels["A"].displayed_field == FIELD
@@ -487,3 +493,102 @@ def test_no_grid_lines():
     for plotter in (Bokeh2DGridPlotter(), Bokeh2DPolygonPlotter()):
         for grid in (*plotter.figure.xgrid, *plotter.figure.ygrid):
             assert grid.grid_line_color is None
+
+
+def test_log_scale_refused_without_notifications(layout, monkeypatch):
+    """The scale is also set back to linear when the page has no notifications"""
+    monkeypatch.setattr(type(pn.state), "notifications", property(lambda _: None))
+    selector = next(
+        e for e in layout.visualisation_panels["A"].extensions if isinstance(e, FieldSelector)
+    )
+    selector.log_scale.value = True
+    assert not selector.log_scale.value and not selector._restoring
+
+
+def test_scale_choice_does_not_bounce(layout):
+    """Going from one scale to another does not go through a third one"""
+    selector = next(
+        e for e in layout.visualisation_panels["A"].extensions if isinstance(e, FieldSelector)
+    )
+    # The field has null values, which would refuse the log scale
+    selector.is_log_possible = lambda data: True
+    scale = selector._make_scale_choice()
+    scale.value = "Around 0"
+    values = []
+    scale.param.watch(lambda event: values.append(event.new), "value")
+    scale.value = "Log"
+    assert values == ["Log"]
+    assert selector.log_scale.value and not selector.center_colormap_on_zero_tick.value
+
+
+def test_rename_enlarged(layout):
+    """A view renamed while it is enlarged stays enlarged"""
+    layout.enlarge("A")
+    layout.rename_panel("A", "C")
+    layout.reset_interface()
+    assert layout.enlarged_frame == "C"
+
+
+def test_new_slave_form_replaced(layout):
+    """Opening the form again stops the slave of the former one"""
+    tool = layout.layout_extension
+    tool.open_new_slave()
+    form = tool.new_slave_form
+    form.code_select.value = MEDInterface
+    process = form.slave.p
+    assert process.is_alive()
+    tool.open_new_slave()
+    assert not process.is_alive() and tool.new_slave_form is not form
+    tool.new_slave_form.cancel()
+    assert tool.new_slave_form is None and not tool.new_slave_column.visible
+
+
+def test_failed_restore_stops_slaves(layout, tmp_path, monkeypatch):
+    """The slaves already loaded are stopped when a layout can not be restored"""
+    from scivianna.utils import serialization
+
+    path = layout.save_to_zip(tmp_path / "layout.zip")
+    slaves = []
+    load = serialization.load_slave_from_file
+
+    def load_slave(*args, **kwargs):
+        slaves.append(load(*args, **kwargs))
+        return slaves[-1]
+
+    def fail(*args, **kwargs):
+        raise RuntimeError("Broken file")
+
+    monkeypatch.setattr(serialization, "load_slave_from_file", load_slave)
+    monkeypatch.setattr(serialization, "_deserialize_split_item", fail)
+    with pytest.raises(RuntimeError):
+        SplitLayout.restore_from_zip(path)
+    assert slaves and not any(slave.p.is_alive() for slave in slaves)
+
+
+def test_reload_files(layout):
+    """The files are read again, the views of the slave keep their field"""
+    panels = layout.visualisation_panels
+    loader = next(e for e in panels["A"].extensions if isinstance(e, FileLoader))
+    assert loader.reload_button.visible
+    slave, process = panels["A"].slave, panels["A"].slave.p
+    loader.reload_files()
+    assert slave.p is not process and slave.p.is_alive()
+    assert [(str(path), label) for path, label in slave.file_read] == [(str(MED_FILE), GEOMETRY)]
+    assert panels["A"].displayed_field == panels["B"].displayed_field == FIELD
+    assert panels["A"].current_data is not None
+
+    slave.file_read.append((object(), GEOMETRY))
+    loader._update_reload_button()
+    assert not loader.reload_button.visible
+
+
+def test_flip_button(layout):
+    """The flip changes the direction of the horizontal axis"""
+    from scivianna.extension.axes import Axes
+
+    panel = layout.visualisation_panels["A"]
+    axes = next(e for e in panel.extensions if isinstance(e, Axes))
+    before = [float(x) for x in panel.u]
+    axes.flip_horizontal_axis()
+    assert [float(x) for x in panel.u] == pytest.approx([-x for x in before])
+

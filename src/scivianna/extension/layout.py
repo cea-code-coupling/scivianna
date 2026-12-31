@@ -1,7 +1,7 @@
 """Extension to manage the layout: select a view, change its slave and its panel type, link the views."""
 
 from pathlib import Path
-from typing import TYPE_CHECKING, Callable, Dict, List
+from typing import TYPE_CHECKING, Callable, Dict, List, Optional
 
 import panel as pn
 import panel_material_ui as pmui
@@ -253,6 +253,8 @@ A slave is a running code with its files, several views can display the same one
         self.new_slave_button = choice_button("+ New slave")
         self.remove_slave_button = choice_button("Remove slave", visible=False)
         self.new_slave_column = pn.Column(margin=0, visible=False)
+        self.new_slave_form: Optional[NewSlaveForm] = None
+        """Opened form creating a slave"""
         self.kind_caption = caption("Panel type", 4)
         self.kind_row = wrapped_row(margin=margins(2, 2), sizing_mode="stretch_width")
 
@@ -338,6 +340,9 @@ A slave is a running code with its files, several views can display the same one
             self.click_switch.value = UpdateEvent.CLIC in events
             self.axes_switch.value = UpdateEvent.AXES_CHANGE in events
             self.field_switch.value = panel.sync_field
+            # The links of an empty frame are set once it is filled
+            for widget in (self.click_switch, self.axes_switch, self.field_switch):
+                widget.disabled = panel.slave is None
 
             if self.can_edit_frames:
                 slave = self._displayed_slave()
@@ -504,12 +509,15 @@ A slave is a running code with its files, several views can display the same one
 
     def open_new_slave(self, *args):
         """Displays the form creating a slave"""
-        form = NewSlaveForm(self.layout, self.use_new_slave, self.close_new_slave)
-        self.new_slave_column.param.update(objects=[form.view], visible=True)
+        if self.new_slave_form is not None:
+            self.new_slave_form.cancel()
+        self.new_slave_form = NewSlaveForm(self.layout, self.use_new_slave, self.close_new_slave)
+        self.new_slave_column.param.update(objects=[self.new_slave_form.view], visible=True)
         self.new_slave_button.visible = False
 
     def close_new_slave(self):
         """Hides the form creating a slave"""
+        self.new_slave_form = None
         self.new_slave_column.param.update(objects=[], visible=False)
         self.new_slave_button.visible = True
 

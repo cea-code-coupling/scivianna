@@ -565,7 +565,8 @@ class ComputeSlave:
     def reset(
         self,
     ):
-        """Kills the worker and create a new one."""
+        """Kills the worker and create a new one, which has read no file."""
+        self.file_read.clear()
         if self.p is not None:
             logger.info("Resetting ComputeSlave worker process")
             self.p.kill()
