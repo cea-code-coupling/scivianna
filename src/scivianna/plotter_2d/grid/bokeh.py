@@ -837,7 +837,8 @@ class Bokeh2DGridPlotter(Plotter2D):
 
         # Forcing the plot to move to the data ranges for smoother use
         res_x, res_y = self.get_resolution()
-        if res_y is not None:
+        # The size is null while the plot is hidden
+        if res_x and res_y:
             aspect = res_x / res_y
 
             if u_span / v_span > aspect:

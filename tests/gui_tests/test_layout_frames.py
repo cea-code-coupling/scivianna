@@ -396,3 +396,14 @@ def test_range_events(layout, monkeypatch):
 
     panel.update_event = UpdateEvent.CLIC
     assert not panel.figure.range_events
+
+
+def test_grid_range_while_hidden():
+    """A hidden plot has a null size, its range can still be set"""
+    from scivianna.plotter_2d.grid.bokeh import Bokeh2DGridPlotter
+
+    plotter = Bokeh2DGridPlotter()
+    plotter.get_resolution = lambda: (0, 0)
+    plotter.set_range((0.0, 2.0), (0.0, 1.0))
+    assert (plotter.figure.x_range.start, plotter.figure.x_range.end) == (0.0, 2.0)
+    assert (plotter.figure.y_range.start, plotter.figure.y_range.end) == (0.0, 1.0)
