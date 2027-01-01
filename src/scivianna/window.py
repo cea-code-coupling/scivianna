@@ -7,6 +7,7 @@ resized by the system itself (Windows, or the Linux window manager), for the sna
 different scaling and Wayland to work.
 """
 
+import base64
 import sys
 import threading
 import urllib.error
@@ -29,6 +30,15 @@ LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
 """
 BAR_PAGE = Path(__file__).parent / "window_ui" / "index.html"
 """ Page holding the top bar, and the displayed page in a frame
+"""
+ICON = Path(__file__).parent / "icon" / "logo.ico"
+""" Icon of the window, displayed in the task bar
+"""
+LOGO = Path(__file__).parent / "icon" / "logo.svg"
+""" Logo displayed in the top bar
+"""
+APP_ID = "CEA.Scivianna"
+""" Name given to Windows, for the task bar not to display the window as a Python one
 """
 
 def _run_on(schedule: Callable[[Callable], Any], function: Callable) -> Any:
@@ -106,10 +116,12 @@ class WindowApi:
         self._qt_runner = None
 
     def get_page(self) -> Dict[str, str]:
-        """Returns what to display: the page, the title, and the server if it is a distant one."""
+        """Returns what to display: the page, the title, the server if it is a distant one, the logo."""
         parts = urlsplit(self._url)
         server = "" if parts.hostname in LOCAL_HOSTS else parts.netloc.rsplit("@", 1)[-1]
-        return {"url": self._url, "title": self._title, "server": server}
+        # The page is served from its own folder, it has no access to the one of the icons.
+        logo = "data:image/svg+xml;base64," + base64.b64encode(LOGO.read_bytes()).decode("ascii")
+        return {"url": self._url, "title": self._title, "server": server, "logo": logo}
 
     def minimize(self):
         """Minimizes the window."""
@@ -244,6 +256,11 @@ def run_window(url: str, title: str, width: int, height: int, system_bar: bool =
     """
     import webview
 
+    if sys.platform == "win32":
+        from scivianna import window_win32
+
+        window_win32.set_app_id(APP_ID)
+
     # Disabled by default in pywebview, required to export data and save layouts.
     webview.settings["ALLOW_DOWNLOADS"] = True
 
@@ -266,4 +283,4 @@ def run_window(url: str, title: str, width: int, height: int, system_bar: bool =
         window.events.maximized += lambda *_: api._set_maximized(True)
         window.events.restored += lambda *_: api._set_maximized(False)
 
-    webview.start()
+    webview.start(icon=str(ICON))

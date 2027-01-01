@@ -8,6 +8,7 @@ This example reads the scivianna logo as an unstructured 2D mesh. It is a compac
 |------|-------------|
 | `__init__.py` | Package initialization file |
 | `logo.py` | Interface definition and panel creation |
+| `plot_api.py` | Plot of the logo with the matplotlib API, makes the icons of scivianna |
 | `logo.png` | Logo image read by the interface |
 | `description.md` | Example description for the demonstrator |
 | `readme.md` | This documentation file |
@@ -29,6 +30,14 @@ This example reads the scivianna logo as an unstructured 2D mesh. It is a compac
 3. The color of a cell is the median color of the image inside the cell, away from its edges.
 
 As the lines are specific to this logo, the interface can't read another image.
+
+## Icons
+
+`plot_api.py` plots the logo without its text with `scivianna.plotter_2d.api`, using the `DISPLAY_TEXT` option of the interface. Run it to update the images of `scivianna/icon`:
+
+- `logo.svg`: readme and top bar of the window
+- `logo_tile.svg`: same on a white tile, for the dark backgrounds
+- `logo.ico`: window icon in the task bar
 
 ## Usage
 

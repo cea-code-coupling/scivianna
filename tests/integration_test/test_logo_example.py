@@ -59,6 +59,34 @@ def test_logo_fields(interface):
 
 
 @pytest.mark.default
+def test_logo_without_text(interface):
+    """The text is hidden by an option, and changing it updates the polygons."""
+    frame = (1, 0, 0), (0, 1, 0), (0, 0, 0), 1.0, 1.0, None
+    assert len(interface.compute_2D_data(*frame, {})[0].cell_ids) == len(interface.polygons)
+
+    data, updated = interface.compute_2D_data(*frame, {logo.DISPLAY_TEXT: False})
+    assert updated
+    assert not interface.compute_2D_data(*frame, {logo.DISPLAY_TEXT: False})[1]
+    assert len(data.cell_ids) == len(interface.polygons) - 11
+    assert "wordmark" not in interface.get_value_dict(logo.COMPONENT, data.cell_ids, {}).values()
+    assert interface.compute_2D_data(*frame, {})[1]
+
+
+@pytest.mark.default
+def test_logo_icons(tmp_path):
+    """The icons are made with the matplotlib API."""
+    from scivianna_example.logo.plot_api import ICON_FOLDER, ICON_SIZES, save_icons
+
+    save_icons(tmp_path)
+    for name in ["logo.svg", "logo_tile.svg", "logo.ico"]:
+        assert (tmp_path / name).stat().st_size > 0
+        assert (ICON_FOLDER / name).is_file()
+
+    with logo.Image.open(tmp_path / "logo.ico") as image:
+        assert image.info["sizes"] == {(size, size) for size in ICON_SIZES}
+
+
+@pytest.mark.default
 def test_logo_save_load(interface, tmp_path):
     """The mesh and the fields are restored from a saved file."""
     interface.save(tmp_path / "logo.pkl", True)

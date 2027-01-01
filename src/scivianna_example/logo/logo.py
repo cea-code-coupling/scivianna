@@ -35,6 +35,9 @@ COMPONENT = "Component"
 AREA = "Cell area"
 """Area of the cell in square pixels (float)."""
 
+DISPLAY_TEXT = "Display text"
+"""Option to display the "scivianna" text (bool, by default True)."""
+
 # The lines of the logo mesh, in image pixels (y pointing down). Only the lines are defined
 # here: the cells are built from their intersections, the colors are read in the image.
 IMAGE_SIZE = (710, 770)
@@ -76,7 +79,7 @@ LINKS = [
     (NODES[1], NODES[0]),
     (NODES[1], NODES[2]),
     (NODES[2], (264, 401.5)),
-    ((548, 460), NODES[3]),
+    ((548, 455), NODES[3]),
     (NODES[4], NODES[3]),
     (NODES[4], VERTICES["T"]),
 ]
@@ -193,8 +196,8 @@ class LogoInterface(Geometry2DPolygon):
         """RGBA color of each cell in the image"""
         self.fields: Dict[str, Dict[int, Union[str, float]]] = {}
         """Value per cell id of each field"""
-        self.data: Dict[str, Data2D] = {}
-        """Dictionary with caller as key storing past computed data for each caller"""
+        self.data: Dict[str, Tuple[bool, Data2D]] = {}
+        """Dictionary with caller as key storing the past text option and computed data for each caller"""
 
     def read_file(self, file_path: str, file_label: str):
         """Read a file and store its content in the interface
@@ -278,7 +281,7 @@ class LogoInterface(Geometry2DPolygon):
         q_tasks : mp.Queue
             Queue from which get orders from the master.
         options : Dict[str, Any]
-            Additional options for frame computation.
+            Additional options for frame computation. DISPLAY_TEXT: False hides the text.
         caller : str
             Identifier of the caller requesting the computation (default: "API")
 
@@ -289,14 +292,23 @@ class LogoInterface(Geometry2DPolygon):
         bool
             Were the polygons updated compared to the past call
         """
-        if caller in self.data:
-            return self.data[caller], False
+        display_text = options.get(DISPLAY_TEXT, True)
+        if caller in self.data and self.data[caller][0] == display_text:
+            return self.data[caller][1], False
 
-        data = Data2D.from_polygon_list(self.polygons)
+        components = self.fields[COMPONENT]
+        polygons = [p for p in self.polygons if display_text or components[p.cell_id] != "wordmark"]
+        data = Data2D.from_polygon_list(polygons)
+
         # Displayed when the coloring mode is VisualizationMode.FROM_COLOR
-        data.cell_colors = self.colors.copy()
-        data.cell_edge_colors = get_edges_colors(self.colors)
-        self.data[caller] = data
+        cells = [p.cell_id for p in polygons]
+        data.cell_colors = self.colors[cells]
+        # As in the image, only the cells of the snake are outlined
+        outlined = np.array([components[cell] in ("body", "head") for cell in cells])
+        data.cell_edge_colors = np.where(
+            outlined[:, None], get_edges_colors(data.cell_colors), data.cell_colors
+        )
+        self.data[caller] = (display_text, data)
 
         return data, True
 
@@ -445,6 +457,6 @@ def make_panel(
 
 
 if __name__ == "__main__":
-    from scivianna.notebook_tools import _serve_panel
+    from scivianna.display import serve
 
-    _serve_panel(get_panel_function=make_panel, title="Scivianna logo")
+    serve(lambda: make_panel(None), title="Scivianna logo")
