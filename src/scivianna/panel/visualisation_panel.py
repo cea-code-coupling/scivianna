@@ -393,8 +393,12 @@ class VisualizationPanel(pn.viewable.Viewer):
         height: int = 800,
         block: Optional[bool] = None,
         system_bar: bool = False,
-    ) -> subprocess.Popen:
+        remote: Optional[bool] = None,
+    ) -> Union[subprocess.Popen, display.PanelServer]:
         """Opens the panel in a native window, requires pywebview (scivianna[window]).
+
+        From an SSH session, serves it to the network and prints a link opening the window on the
+        computer of the user, see :func:`scivianna.display.open_window`.
 
         Parameters
         ----------
@@ -408,11 +412,14 @@ class VisualizationPanel(pn.viewable.Viewer):
             Waits for the window to be closed, by default True except in a notebook
         system_bar : bool, optional
             Uses the title bar of the system, by default False
+        remote : bool, optional
+            Opens the window on the computer of the user instead of this machine, by default True in an
+            SSH session or on a Linux machine without display
 
         Returns
         -------
-        subprocess.Popen
-            Process of the window
+        Union[subprocess.Popen, display.PanelServer]
+            Process of the window, or running server if remote
         """
         return display.open_window(
             self,
@@ -421,6 +428,7 @@ class VisualizationPanel(pn.viewable.Viewer):
             height=height,
             block=block,
             system_bar=system_bar,
+            remote=remote,
         )
 
     def rename(self, name: str):

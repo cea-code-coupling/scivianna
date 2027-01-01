@@ -69,27 +69,27 @@ The functions accept a panel, a layout, or a function without argument building 
 
 On Windows and Linux, the window has its own top bar, showing the address of a distant server. `system_bar=True` uses the one of the system.
 
-**From a distant machine**, start the server where the data is:
+**From a distant machine**, for example in an SSH terminal (VS Code, PowerShell...), the window opens on your own Windows computer. Prepare it once, in PowerShell:
+
+```powershell
+pip install "scivianna[window]"
+```
+
+```powershell
+python -m scivianna.display --register
+```
+
+Then, on the distant machine:
 
 ```python
-panel.serve(port=5006)
+panel.open_window()
 ```
 
-It prints the machine URL, to open in a browser or with `python -m scivianna.display <url>`.
+It prints a link: open it with Ctrl+click, and accept the request of the browser to open Scivianna. A VS Code terminal opens the link by itself. The server runs until Ctrl+C. `remote=True` or `remote=False` forces where the window opens, and `--unregister` undoes the registration.
 
-There is no authentication: anyone on the network can open it, and browse and load files of the machine. On an untrusted network, restrict it to the machine with `serve(address="127.0.0.1", port=5006)`. VS Code can still forward the port in a remote session, and SSH too:
+To use a browser instead, run `panel.serve(port=5006)` and open the URL it prints.
 
-```bash
-ssh -N -L 5006:localhost:5006 user@host
-```
-
-Then open http://localhost:5006 in a browser, or in a window:
-
-```bash
-python -m scivianna.display http://localhost:5006
-```
-
-Keep the same port on both sides. If it must differ, for example 5007 locally, use `serve(allowed_origins=["localhost:5007"])`.
+In both cases there is no authentication: anyone on the network can open the server, and browse and load files of the machine. On an untrusted network, use `serve(address="127.0.0.1", port=5006)` and let VS Code forward the port, then open http://localhost:5006, or http://localhost:5006/window for the window. Keep the same port on both sides. If it must differ, for example 5007 locally, use `serve(allowed_origins=["localhost:5007"])`.
 
 ### Running the Demonstrator
 Scivianna includes a `scivianna_example` module with several demonstration cases.

@@ -4,9 +4,14 @@ Display a panel or a layout, on this machine or from a distant one.
 - :func:`show` opens it in the web browser of this machine.
 - :func:`serve` starts a server, to be opened from here or from another machine.
 - :func:`open_window` opens it, or the URL of a running server, in a native window
-  (requires pywebview: ``pip install scivianna[window]``).
+  (requires pywebview: ``pip install scivianna[window]``). From an SSH session, it prints a link
+  opening the window on the computer of the user.
 
-A machine used only to look at a distant server can run::
+The computer of the user must accept these links, by running once (Windows only)::
+
+    python -m scivianna.display --register
+
+It can also open the URL of a distant server itself::
 
     python -m scivianna.display http://host:port
 """
@@ -23,6 +28,7 @@ import sys
 import threading
 import time
 from typing import Any, List, Optional, Sequence, Union
+from urllib.parse import urlencode
 
 from scivianna.logging_config import get_logger
 
@@ -96,6 +102,15 @@ def _in_event_loop() -> bool:
         return False
 
 
+def _is_remote() -> bool:
+    """Whether the user is on another computer: SSH session, or Linux machine without display."""
+    if any(os.environ.get(name) for name in ("SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY")):
+        return True
+    return sys.platform.startswith("linux") and not (
+        os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")
+    )
+
+
 def _get_port(address: str, port: int) -> int:
     """Checks that a port can be used, or finds a free one if port is 0.
 
@@ -140,6 +155,8 @@ def serve(
     this machine. Use ``address="127.0.0.1"`` to restrict it to this machine, which includes the
     ports forwarded by SSH or VS Code.
 
+    The /window page of the server opens it in a window of the computer displaying the page.
+
     Parameters
     ----------
     target : Union[VisualizationPanel, GenericLayout, pn.viewable.Viewable, Callable]
@@ -163,6 +180,8 @@ def serve(
         Running server, providing its url and a stop function
     """
     import panel as pn
+
+    from scivianna.window_link import link_route
 
     port = _get_port(address, port)
 
@@ -196,6 +215,7 @@ def serve(
         show=False,
         verbose=False,
         threaded=True,
+        extra_patterns=[link_route(title or "Scivianna")],
     )
     server = PanelServer(thread, url)
 
@@ -258,15 +278,20 @@ def open_window(
     height: int = 800,
     block: Optional[bool] = None,
     system_bar: bool = False,
-) -> subprocess.Popen:
+    remote: Optional[bool] = None,
+) -> Union[subprocess.Popen, PanelServer]:
     """Opens a panel, a layout, or the URL of a running server in a native window.
 
-    The window opens on the machine calling this function. To display a panel running on a distant
-    machine, call :func:`serve` there and provide its URL to this function here.
+    If called on a distant machine, for example from an SSH terminal, the window opens on the computer
+    of the user: the object is served as by :func:`serve`, **to the whole network and without
+    authentication**, and a link opening the window is printed. VS Code opens it by itself. The
+    computer of the user must have run once ``python -m scivianna.display --register``. The server
+    does not see the window closing: it runs until it is stopped (Ctrl+C).
 
     On Windows and Linux, the window has its own top bar in place of the system one.
 
-    If an object is provided, it is served to this machine only until the window is closed.
+    Otherwise the window opens on this machine, and the object is served to it only, until the window
+    is closed.
 
     Parameters
     ----------
@@ -279,14 +304,18 @@ def open_window(
     height : int, optional
         Window height
     block : bool, optional
-        Waits for the window to be closed, by default True except in a notebook
+        Waits for the window to be closed (or the server to be stopped if remote), by default True
+        except in a notebook
     system_bar : bool, optional
         Uses the title bar of the system, by default False
+    remote : bool, optional
+        Opens the window on the computer of the user instead of this machine, by default True in an SSH
+        session or on a Linux machine without display. Not used for a URL, always opened here.
 
     Returns
     -------
-    subprocess.Popen
-        Process of the window, its terminate function closes it
+    Union[subprocess.Popen, PanelServer]
+        Process of the window, its terminate function closes it. Running server if remote.
 
     Raises
     ------
@@ -297,6 +326,12 @@ def open_window(
     RuntimeError
         The window could not be opened (only if block)
     """
+    if not isinstance(target, str) and (_is_remote() if remote is None else remote):
+        server = _serve_window_link(target, title, width, height, system_bar)
+        if block or (block is None and not _in_event_loop()):
+            server.wait()
+        return server
+
     if importlib.util.find_spec("webview") is None:
         raise ImportError(
             "open_window requires pywebview, install it with: pip install scivianna[window]"
@@ -347,6 +382,25 @@ def open_window(
     return process
 
 
+def _serve_window_link(
+    target: Any, title: str, width: int, height: int, system_bar: bool
+) -> PanelServer:
+    """Serves an object, and gives the user the page opening its window on their computer."""
+    server = serve(target, title=title)
+    options = {"width": width, "height": height}
+    if system_bar:
+        options["system_bar"] = 1
+    link = f"{server.url}/window?{urlencode(options)}"
+    print(f"Open the window on your computer: {link}", flush=True)
+
+    # In its terminals, VS Code sets BROWSER to a program opening a page on the computer of the user.
+    if os.environ.get("TERM_PROGRAM") == "vscode" and os.environ.get("BROWSER"):
+        import webbrowser
+
+        webbrowser.open(link)
+    return server
+
+
 def _check_url(url: str) -> str:
     """Returns the URL if it is an http(s) one, raises a ValueError otherwise."""
     if not url.lower().startswith(("http://", "https://")):
@@ -360,19 +414,39 @@ def main(arguments: Optional[List[str]] = None):
         prog="python -m scivianna.display",
         description="Open the URL of a running scivianna server in a native window.",
     )
-    parser.add_argument("url", help="server URL, for example http://localhost:5006")
+    parser.add_argument("url", nargs="?", help="server URL (http://host:port), or scivianna:// link")
     parser.add_argument("--title", default="Scivianna", help="window title")
     parser.add_argument("--width", type=int, default=1280, help="window width")
     parser.add_argument("--height", type=int, default=800, help="window height")
     parser.add_argument("--system-bar", action="store_true", help="use the system title bar")
+    links = parser.add_mutually_exclusive_group()
+    links.add_argument(
+        "--register", action="store_true", help="open the scivianna:// links with this program (Windows)"
+    )
+    links.add_argument("--unregister", action="store_true", help="undo --register")
     args = parser.parse_args(arguments)
 
+    from scivianna import window_link
+
     try:
-        _check_url(args.url)
-    except ValueError as e:
+        if args.unregister:
+            window_link.unregister()
+            print("The scivianna:// links are no longer registered.")
+            return
+        if not args.register:
+            if args.url is None:
+                parser.error("a URL is required")
+            if args.url.startswith(f"{window_link.SCHEME}:"):
+                vars(args).update(window_link.parse_link(args.url))
+            _check_url(args.url)
+        if importlib.util.find_spec("webview") is None:
+            parser.error('pywebview is not installed, run: pip install "scivianna[window]"')
+        if args.register:
+            command = window_link.register()
+            print(f"The scivianna:// links are now opened with: {command}")
+            return
+    except (OSError, ValueError) as e:
         parser.error(str(e))
-    if importlib.util.find_spec("webview") is None:
-        parser.error("pywebview is not installed, run: pip install scivianna[window]")
 
     from scivianna.window import run_window
 

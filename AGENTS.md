@@ -31,6 +31,7 @@ scivianna/
 │   ├── slave.py                 # ComputeSlave + worker process
 │   ├── display.py               # show / serve / open_window (browser, server, pywebview window)
 │   ├── window.py                # Window with its own top bar (window_ui/), run in its own process
+│   ├── window_link.py           # scivianna:// links: window opened on the user computer from a distant server
 │   │
 │   ├── interface/
 │   │   ├── generic_interface.py  # Abstract base classes for all code interfaces

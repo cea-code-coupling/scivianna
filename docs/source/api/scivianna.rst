@@ -41,6 +41,14 @@ scivianna.window module
    :undoc-members:
    :show-inheritance:
 
+scivianna.window\_link module
+-----------------------------
+
+.. automodule:: scivianna.window_link
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 scivianna.enums module
 ----------------------
 

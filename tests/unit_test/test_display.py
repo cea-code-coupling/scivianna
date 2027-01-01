@@ -171,7 +171,7 @@ def test_open_window_stops_its_server(window_command, monkeypatch, block):
         display, "serve", lambda *a, **k: servers.append(serve(*a, **k)) or servers[-1]
     )
     window_command("")
-    display.open_window(pn.pane.HTML("content"), block=block)
+    display.open_window(pn.pane.HTML("content"), block=block, remote=False)
     assert servers[0].url.startswith("http://127.0.0.1:")
     servers[0]._thread.join(timeout=20)
     assert not servers[0].running
@@ -205,3 +205,47 @@ def test_panel_methods(monkeypatch, method):
 
     assert [args for args, _ in calls] == [(panel,), (panel,)]
     assert [kwargs["title"] for _, kwargs in calls] == ["My panel", "Other"]
+
+
+@pytest.mark.default
+@pytest.mark.parametrize(
+    "platform, environment, expected",
+    [
+        ("linux", {"DISPLAY": ":0"}, False),
+        ("linux", {"WAYLAND_DISPLAY": "wayland-0"}, False),
+        ("linux", {}, True),
+        ("linux", {"DISPLAY": "localhost:10.0", "SSH_CONNECTION": "a 1 b 22"}, True),
+        ("win32", {}, False),
+        ("win32", {"SSH_CONNECTION": "a 1 b 22"}, True),
+    ],
+)
+def test_is_remote(monkeypatch, platform, environment, expected):
+    """The user is on another computer in an SSH session, or if there is no display."""
+    for name in ("SSH_CONNECTION", "SSH_CLIENT", "SSH_TTY", "DISPLAY", "WAYLAND_DISPLAY"):
+        monkeypatch.delenv(name, raising=False)
+    for name, value in environment.items():
+        monkeypatch.setenv(name, value)
+    monkeypatch.setattr(display.sys, "platform", platform)
+    assert display._is_remote() == expected
+
+
+@pytest.mark.default
+@pytest.mark.parametrize("vscode", [True, False])
+def test_open_window_remote(monkeypatch, capsys, vscode):
+    """On a distant machine, the page opening the window is served, printed, and opened by VS Code."""
+    opened = []
+    monkeypatch.setattr("webbrowser.open", opened.append)
+    monkeypatch.setattr(display.importlib.util, "find_spec", lambda name: None)
+    monkeypatch.setenv("BROWSER", "browser.sh")
+    monkeypatch.setenv("TERM_PROGRAM", "vscode" if vscode else "other")
+    server = display.open_window(
+        pn.pane.HTML("content"), title="<b>", width=900, block=False, remote=True
+    )
+    try:
+        link = f"{server.url}/window?width=900&height=800"
+        assert link in capsys.readouterr().out
+        assert opened == ([link] if vscode else [])
+        port = server.url.split(":")[-1]
+        assert "<title>&lt;b&gt;</title>" in fetch(f"http://127.0.0.1:{port}/window")
+    finally:
+        server.stop()
