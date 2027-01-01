@@ -2,9 +2,11 @@
 
 import scivianna_example
 import scivianna_example.europe_grid.europe_grid as europe_grid
+import scivianna_example.logo.logo as logo
 from scivianna.icon import get_icon
 from scivianna.panel.demo import Demonstrator
 from scivianna_example.europe_grid.europe_grid import make_europe_panel as europe_example
+from scivianna_example.logo.logo import make_panel as logo_example
 
 from scivianna.logging_config import get_logger
 logger = get_logger(__name__)
@@ -83,6 +85,7 @@ def make_demo(return_slaves=False) -> pmui.Page:
     icons = {
         "Help": get_icon("question_mark"),
         "Europe example": get_icon("line_axis"),
+        "Logo example": get_icon("palette"),
         "Medcoupling example": get_icon("dashboard"),
         "Mandelbrot example": get_icon("grid_4x4"),
         "Coupling example": get_icon("player-play"),
@@ -93,6 +96,7 @@ def make_demo(return_slaves=False) -> pmui.Page:
 
     if return_slaves:
         europe_panel, slaves_europe = europe_example(None, return_slaves=return_slaves)
+        logo_panel, slaves_logo = logo_example(None, return_slaves=return_slaves)
 
         if has_med:
             medcoupling_panel, slaves_medcoupling = medcoupling_example(
@@ -137,6 +141,7 @@ def make_demo(return_slaves=False) -> pmui.Page:
 
     else:
         europe_panel = europe_example(None)
+        logo_panel = logo_example(None)
 
         if has_med:
             medcoupling_panel = medcoupling_example(None)
@@ -159,6 +164,11 @@ def make_demo(return_slaves=False) -> pmui.Page:
     with open(Path(europe_grid.__file__).parent / "description.md", "r") as f:
         europe_with_description = pmui.Row(
             europe_panel.main_frame, pmui.Typography(f.read(), width=300)
+        )
+
+    with open(Path(logo.__file__).parent / "description.md", "r") as f:
+        logo_with_description = pmui.Row(
+            logo_panel.main_frame, pmui.Typography(f.read(), width=300)
         )
 
     if has_med:
@@ -223,6 +233,7 @@ def make_demo(return_slaves=False) -> pmui.Page:
     guis = {
         "Help": help,
         "Europe example": europe_with_description,
+        "Logo example": logo_with_description,
     }
 
     if has_mandelbrot:
@@ -245,6 +256,7 @@ def make_demo(return_slaves=False) -> pmui.Page:
             demo,
             slaves_medcoupling
             + slaves_europe
+            + slaves_logo
             + slaves_mandelbrot
             + slaves_coupling
             + slaves_medcoupling_3d

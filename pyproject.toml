@@ -122,6 +122,7 @@ scivianna_example = [
     "europe_grid/*",
     "image/*.png",
     "med/*",
+    "logo/*",
     "mandelbrot/*",
     "*/README.md",
     "*.md"

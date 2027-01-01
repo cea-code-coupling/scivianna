@@ -11,6 +11,7 @@ The `scivianna_example` package contains several use cases:
 | **Europe Grid** | Visualize electricity production and consumption across European countries using GeoJSON maps |
 | **MED Coupling** | Display Salome MED file data with synchronized multi-view displays |
 | **Mandelbrot** | Compute and visualize the Mandelbrot fractal set using polygon-based rendering |
+| **Logo** | Read the scivianna logo as an unstructured mesh, and display it using each coloring mode |
 | **C3PO Coupling** | Integrate Scivianna with the C3PO coupling platform for real-time simulation |
 | **3D MED Coupling** | Display Salome MED using VTK.js and an associated 2D slice |
 
@@ -46,6 +47,7 @@ scivianna_example/
 ├── image/                  # Demo images
 ├── c3po_coupling/          # C3PO coupling platform integration
 ├── europe_grid/            # Europe electricity visualization
+├── logo/                   # Scivianna logo read as a mesh
 ├── mandelbrot/             # Mandelbrot fractal computation
 └── med/                    # Salome MED file visualization
 ```
@@ -106,6 +108,23 @@ panel.show()
 - Interactive zoom and pan controls
 
 See [`mandelbrot/readme.md`](mandelbrot/readme.md) for details.
+
+### Logo Example
+
+Reads the scivianna logo as an unstructured mesh.
+
+```python
+from scivianna_example.logo.logo import make_panel
+
+panel = make_panel(None)
+panel.show()
+```
+
+**Features:**
+- Compact `Geometry2DPolygon` interface
+- One field for each coloring mode
+
+See [`logo/readme.md`](logo/readme.md) for details.
 
 ### C3PO Coupling Example
 

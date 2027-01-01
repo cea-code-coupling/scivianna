@@ -235,6 +235,7 @@ The `scivianna_example` module provides ready-to-use examples showcasing Scivian
 |---------|-------------|
 | **Europe Grid** | Plots an interactive Europe map displaying electricity production and consumption per country with weekly time-steps. Includes synchronized 1D time-series and DataFrame panels that update on hover. |
 | **Mandelbrot** | Computes the Mandelbrot set on a 2D grid and converts it to polygons for visualization. |
+| **Logo** | Reads the scivianna logo as an unstructured mesh and displays it using each coloring mode. |
 | **Medcoupling** | Demonstrates MED file format handling with three synchronized views. Click in one view to offset others at the click location. (if medcoupling available) |
 | **Coupling example** | Plot of a coupled simulation to see time dependant data (if salome-c3po installed) |
 | **Medcoupling 3D** | 3D plot of a Medcoupling mesh interacting with a 2D plot. (if medcoupling and pyvista available) |

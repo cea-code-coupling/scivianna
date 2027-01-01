@@ -4,6 +4,8 @@ Welcome to the demonstrator of the visu_serma module. Several use cases are prov
 
 -   **Europe example** : Plots a Europe map and display electric production and consumptions per country with a weekly time-step. The displayed values is associated to the mouse hovered country.
 
+-   **Logo example** : The scivianna logo is read as an unstructured mesh, and displayed using each available coloring mode.
+
 -   **Medcoupling example** : Three views of a Medcoupling mesh are displayed and updated on a view change. A click in one of the plots will offset the other views at the click location. (if medcoupling installed)
 
 -   **Mandelbrot example** : Mandelbrot set is computed on a regular 2D grid and converted to a set of polygons (if rasterio  installed).
