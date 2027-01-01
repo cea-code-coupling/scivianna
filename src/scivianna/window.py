@@ -113,7 +113,12 @@ class WindowApi:
 
     def minimize(self):
         """Minimizes the window."""
-        self._window.minimize()
+        native = self._window.native
+        if hasattr(native, "showMinimized"):
+            # The pywebview function makes Qt forget that the window was maximized.
+            self._on_window_thread(native.showMinimized)
+        else:
+            self._window.minimize()
 
     def toggle_maximize(self):
         """Maximizes the window, or restores it."""
@@ -193,6 +198,12 @@ class WindowApi:
             f"document.body.classList.toggle('maximized', {str(maximized).lower()})"
         )
 
+    def _on_restored(self):
+        """Stores the window state once restored, from a maximized or minimized one."""
+        # GTK also calls it for a minimized window which is maximized again.
+        is_maximized = getattr(self._window.native, "is_maximized", None)
+        self._set_maximized(bool(is_maximized and is_maximized()))
+
     def _on_shown(self):
         """Lets Windows snap and maximize the window as one with a title bar."""
         if sys.platform == "win32":
@@ -264,6 +275,6 @@ def run_window(url: str, title: str, width: int, height: int, system_bar: bool =
         api._window = window
         window.events.shown += lambda *_: api._on_shown()
         window.events.maximized += lambda *_: api._set_maximized(True)
-        window.events.restored += lambda *_: api._set_maximized(False)
+        window.events.restored += lambda *_: api._on_restored()
 
     webview.start()

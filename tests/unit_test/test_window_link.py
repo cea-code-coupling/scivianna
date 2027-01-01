@@ -22,7 +22,7 @@ def test_link_opens_window(opened):
     display.main(
         ["--", "scivianna://open?width=900&system_bar=1&url=http%3A%2F%2Fhost%3A5006%2F&title=My+title"]
     )
-    display.main(["--", "scivianna://open/?url=http%3A%2F%2Fhost%3A5006%2F"])
+    display.main(["--", "SciVianna://open/?url=http%3A%2F%2Fhost%3A5006%2F"])
     assert opened == [
         (("http://host:5006/", "My title", 900, 800), {"system_bar": True}),
         (("http://host:5006/", "Scivianna", 1280, 800), {"system_bar": False}),
@@ -47,6 +47,26 @@ def test_wrong_links_refused(opened, link):
     with pytest.raises(SystemExit):
         display.main(["--", link])
     assert not opened
+
+
+@pytest.mark.default
+def test_errors_shown_without_console(opened, monkeypatch):
+    """The errors are shown in a message box by pythonw, which has no console."""
+    messages = []
+    monkeypatch.setattr(display, "_message_box", messages.append)
+    monkeypatch.setattr(sys, "stderr", None)
+
+    def fail(*args, **kwargs):
+        """Fails to open a window."""
+        raise RuntimeError("no toolkit")
+
+    with pytest.raises(SystemExit):
+        display.main(["--", "scivianna://other"])
+    monkeypatch.setattr(window, "run_window", fail)
+    with pytest.raises(SystemExit):
+        display.main(["--", "scivianna://open?url=http://host"])
+    assert "scivianna://other" in messages[0]
+    assert "no toolkit" in messages[1]
 
 
 @pytest.mark.default

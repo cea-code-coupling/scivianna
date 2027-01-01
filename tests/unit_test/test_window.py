@@ -49,6 +49,29 @@ def test_maximize_follows_the_window_state(api):
 
 
 @pytest.mark.default
+@pytest.mark.parametrize("still_maximized", [True, False])
+def test_restored_from_minimized(api, still_maximized):
+    """GTK announces as restored a minimized window that is maximized again."""
+
+    class GtkWindow:
+        """GTK window."""
+
+        def is_maximized(self):
+            """Whether the window is maximized."""
+            return still_maximized
+
+    api._set_maximized(True)
+    api._window.native = GtkWindow()
+    api._on_restored()
+    assert api._maximized == still_maximized
+
+    # The other toolkits only announce a window that is neither minimized nor maximized.
+    api._window.native = object()
+    api._on_restored()
+    assert not api._maximized
+
+
+@pytest.mark.default
 def test_start_drag_refused(api):
     """An unknown edge, or the edge of a maximized window, is not sent to the system."""
     assert not api.start_drag("unknown")

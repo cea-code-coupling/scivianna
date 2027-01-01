@@ -408,9 +408,28 @@ def _check_url(url: str) -> str:
     return url
 
 
+def _message_box(message: str):
+    """Shows an error in a Windows message box."""
+    if sys.platform == "win32":
+        import ctypes
+
+        ctypes.windll.user32.MessageBoxW(None, message, "Scivianna", 0x10)  # Error icon
+
+
+class _Parser(argparse.ArgumentParser):
+    """Parser showing its errors in a message box without console, as when opening a link."""
+
+    def error(self, message: str):
+        """Shows the error and exits."""
+        if sys.stderr is None:
+            _message_box(message)
+            raise SystemExit(2)
+        super().error(message)
+
+
 def main(arguments: Optional[List[str]] = None):
     """Opens a URL in a window from the command line."""
-    parser = argparse.ArgumentParser(
+    parser = _Parser(
         prog="python -m scivianna.display",
         description="Open the URL of a running scivianna server in a native window.",
     )
@@ -436,7 +455,7 @@ def main(arguments: Optional[List[str]] = None):
         if not args.register:
             if args.url is None:
                 parser.error("a URL is required")
-            if args.url.startswith(f"{window_link.SCHEME}:"):
+            if args.url.lower().startswith(f"{window_link.SCHEME}:"):
                 vars(args).update(window_link.parse_link(args.url))
             _check_url(args.url)
         if importlib.util.find_spec("webview") is None:
@@ -450,7 +469,13 @@ def main(arguments: Optional[List[str]] = None):
 
     from scivianna.window import run_window
 
-    run_window(args.url, args.title, args.width, args.height, system_bar=args.system_bar)
+    try:
+        run_window(args.url, args.title, args.width, args.height, system_bar=args.system_bar)
+    except Exception as e:
+        # The traceback would be lost without console.
+        if sys.stderr is None:
+            parser.error(f"The window failed: {e!r}")
+        raise
 
 
 if __name__ == "__main__":
