@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="src/scivianna/icon/logo_tile.svg">
-    <img src="src/scivianna/icon/logo.svg" alt="Scivianna logo" width="220">
-  </picture>
+  <img src="src/scivianna/icon/logo.svg" alt="Scivianna logo" width="220">
 </p>
 
 # Scivianna: SCIentific VIsualizer for simulAtioN aNAlysis

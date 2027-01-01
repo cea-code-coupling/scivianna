@@ -78,7 +78,7 @@ def test_logo_icons(tmp_path):
     from scivianna_example.logo.plot_api import ICON_FOLDER, ICON_SIZES, save_icons
 
     save_icons(tmp_path)
-    for name in ["logo.svg", "logo_tile.svg", "logo.ico"]:
+    for name in ["logo.svg", "logo.ico"]:
         assert (tmp_path / name).stat().st_size > 0
         assert (ICON_FOLDER / name).is_file()
 

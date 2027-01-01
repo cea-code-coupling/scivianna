@@ -36,8 +36,7 @@ As the lines are specific to this logo, the interface can't read another image.
 `plot_api.py` plots the logo without its text with `scivianna.plotter_2d.api`, using the `DISPLAY_TEXT` option of the interface. Run it to update the images of `scivianna/icon`:
 
 - `logo.svg`: readme and top bar of the window
-- `logo_tile.svg`: same on a white tile, for the dark backgrounds
-- `logo.ico`: window icon in the task bar
+- `logo.ico`: window icon in the task bar, on a white tile to be readable at a small size
 
 ## Usage
 

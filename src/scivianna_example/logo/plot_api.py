@@ -75,7 +75,7 @@ def plot_logo(slave: ComputeSlave, tile: bool = False, margin: float = 0.02) -> 
 
 
 def save_icons(folder: Union[str, Path] = ICON_FOLDER):
-    """Save logo.svg, and logo_tile.svg and logo.ico in which the logo is on a white tile.
+    """Save logo.svg, and logo.ico in which the logo is on a white tile.
 
     Parameters
     ----------
@@ -92,12 +92,13 @@ def save_icons(folder: Union[str, Path] = ICON_FOLDER):
     finally:
         slave.terminate()
 
-    # Fixed identifiers and no date: the files only change with the logo
+    # Fixed identifiers and no date: the file only changes with the logo
     with matplotlib.rc_context({"svg.hashsalt": "scivianna"}):
-        for name, figure in [("logo.svg", logo), ("logo_tile.svg", logo_tile)]:
-            figure.savefig(
-                folder / name, transparent=True, metadata={"Date": None, "Title": "Scivianna logo"}
-            )
+        logo.savefig(
+            folder / "logo.svg",
+            transparent=True,
+            metadata={"Date": None, "Title": "Scivianna logo"},
+        )
 
     images = []
     for size in ICON_SIZES:
