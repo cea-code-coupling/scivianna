@@ -109,6 +109,7 @@ scivianna = [
     "component/dist/*.js",
     "input_file/*",
     "icon/*.svg",
+    "window_ui/*.html",
     "utils/*",
     "*.sh",
     "VERSION",

@@ -1,16 +1,18 @@
 """
 Native window displaying a server, run in its own process by :func:`scivianna.display.open_window`.
 
-On Windows and Linux the window has no title bar, as the ocbox manager's: the page fills it. Moving the
-mouse to the top edge shows a strip that moves the window, with its buttons. The sidebar's empty part
-moves it as well, and its edges resize it. The moves are made by the system itself (Windows, or the
-Linux window manager) for the snapping, the screens of different scaling and Wayland to work.
+On Windows and Linux the window has its own top bar (window_ui/index.html) in place of the system one,
+as the ocbox manager. The page of the server is displayed below it, in a frame. The window is moved and
+resized by the system itself (Windows, or the Linux window manager), for the snapping, the screens of
+different scaling and Wayland to work.
 """
 
-import socket
 import sys
 import threading
-from typing import Any, Callable
+import urllib.error
+import urllib.request
+from pathlib import Path
+from typing import Any, Callable, Dict
 from urllib.parse import urlsplit
 
 EDGES = ("left", "right", "top", "bottom", "topleft", "topright", "bottomleft", "bottomright")
@@ -22,95 +24,12 @@ CAPTION = "caption"
 CALL_TIMEOUT = 5.0
 """ Time given to the window thread to answer (s)
 """
-
-# Runs in the displayed page at each load. It only uses the functions of WindowApi.
-CONTROLS_JS = r"""
-(() => {
-  if (document.getElementById("scivianna-window")) return;
-  const api = (name, ...args) => window.pywebview.api[name](...args).catch(() => {});
-  const host = document.createElement("div");
-  host.id = "scivianna-window";
-  // A shadow root: the page style does not change the controls, nor the opposite
-  const root = host.attachShadow({ mode: "open" });
-  root.innerHTML = `
-    <style>
-      .strip { position: fixed; top: 0; left: 0; right: 0; height: 34px; z-index: 2147483646; display: flex;
-        justify-content: flex-end; background: #f5f5f5; border-bottom: 1px solid #9f9f9f; box-sizing: border-box;
-        transform: translateY(-100%); transition: transform .12s; }
-      .strip.shown { transform: none; }
-      button { width: 44px; border: 0; padding: 0; background: transparent; color: #333; display: grid;
-        place-items: center; }
-      button:hover { background: #dcdcdc; }
-      button.close:hover { background: #c42b1c; color: white; }
-      svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.2; }
-      .grip { position: fixed; z-index: 2147483647; }
-      :host(.maximized) .grip { display: none; }
-      [data-edge=left] { left: 0; top: 6px; bottom: 6px; width: 4px; cursor: ew-resize; }
-      [data-edge=right] { right: 0; top: 6px; bottom: 6px; width: 4px; cursor: ew-resize; }
-      [data-edge=top] { top: 0; left: 6px; right: 6px; height: 3px; cursor: ns-resize; }
-      [data-edge=bottom] { bottom: 0; left: 6px; right: 6px; height: 4px; cursor: ns-resize; }
-      [data-edge=topleft] { top: 0; left: 0; width: 6px; height: 6px; cursor: nwse-resize; }
-      [data-edge=topright] { top: 0; right: 0; width: 6px; height: 6px; cursor: nesw-resize; }
-      [data-edge=bottomleft] { bottom: 0; left: 0; width: 6px; height: 6px; cursor: nesw-resize; }
-      [data-edge=bottomright] { bottom: 0; right: 0; width: 6px; height: 6px; cursor: nwse-resize; }
-    </style>
-    <div class="strip">
-      <button title="Minimize" data-do="minimize"><svg viewBox="0 0 20 20"><path d="M5 10h10"/></svg></button>
-      <button title="Maximize" data-do="toggle_maximize"><svg viewBox="0 0 20 20"><rect x="5.5" y="5.5" width="9"
-        height="9" rx="1"/></svg></button>
-      <button title="Close" data-do="close" class="close"><svg viewBox="0 0 20 20"><path
-        d="M5.5 5.5l9 9M14.5 5.5l-9 9"/></svg></button>
-    </div>` + EDGES.map((edge) => `<div class="grip" data-edge="${edge}"></div>`).join("");
-  document.body.appendChild(host);
-
-  const strip = root.querySelector(".strip");
-  const show = (shown) => strip.classList.toggle("shown", shown);
-  // Shown a moment when the page opens, for the user to know it is there
-  show(true);
-  let hiding = setTimeout(() => show(false), 2500);
-  const keep = () => { clearTimeout(hiding); hiding = null; };
-  const hide = () => { if (!hiding) hiding = setTimeout(() => { hiding = null; show(false); }, 400); };
-
-  root.addEventListener("click", (ev) => {
-    const button = ev.target.closest("button");
-    if (button) api(button.dataset.do);
-  });
-
-  // The empty part of scivianna's sidebar moves the window too, its buttons keep their clicks
-  const onSidebar = (path) => {
-    const end = path.findIndex((e) => e.classList && e.classList.contains("scivianna-sidebar"));
-    const taken = "button, a, input, [role], .MuiDrawer-root";
-    return end >= 0 && !path.slice(0, end).some((e) => e.matches && e.matches(taken));
-  };
-  // The move starts once the mouse moves: the system then takes the mouse until its release, and
-  // a double click would never be seen
-  let pressed = null;
-  addEventListener("mousedown", (ev) => {
-    if (ev.button !== 0) return;
-    const path = ev.composedPath();
-    if (path[0].dataset && path[0].dataset.edge && path.includes(host)) {
-      ev.preventDefault();
-      api("start_drag", path[0].dataset.edge);
-    } else if (path[0] === strip || onSidebar(path)) {
-      ev.preventDefault();
-      pressed = ev.detail === 1 ? { x: ev.screenX, y: ev.screenY } : null;
-      if (ev.detail === 2) api("toggle_maximize");
-    }
-  }, true);
-  addEventListener("mousemove", (ev) => {
-    if (ev.clientY < 8 && !ev.buttons || ev.composedPath().includes(strip)) { keep(); show(true); }
-    else if (strip.classList.contains("shown")) hide();
-    if (!pressed) return;
-    if (!(ev.buttons & 1)) { pressed = null; return; }
-    if (Math.abs(ev.screenX - pressed.x) + Math.abs(ev.screenY - pressed.y) < 4) return;
-    pressed = null;
-    api("start_drag", "caption");
-  }, true);
-  addEventListener("mouseup", () => { pressed = null; }, true);
-  document.documentElement.addEventListener("mouseleave", hide);
-})();
+LOCAL_HOSTS = ("127.0.0.1", "localhost", "::1")
+""" Names of this machine, whose servers are not named in the bar
 """
-
+BAR_PAGE = Path(__file__).parent / "window_ui" / "index.html"
+""" Page holding the top bar, and the displayed page in a frame
+"""
 
 def _run_on(schedule: Callable[[Callable], Any], function: Callable) -> Any:
     """Runs a function in the window thread and returns its answer, None if it failed.
@@ -167,14 +86,30 @@ def _drag_gtk(native: Any, where: str) -> bool:
 
 
 class WindowApi:
-    """Functions given to the page: only those of the buttons of a title bar."""
+    """Functions given to the bar, the displayed page has no access to them."""
 
-    def __init__(self):
-        """Window functions constructor, the window is set once created."""
+    def __init__(self, url: str, title: str):
+        """Window functions constructor, the window is set once created.
+
+        Parameters
+        ----------
+        url : str
+            URL to display
+        title : str
+            Window title
+        """
+        self._url = url
+        self._title = title
         # pywebview exposes the public attributes to the page, these ones are private.
         self._window = None
         self._maximized = False
         self._qt_runner = None
+
+    def get_page(self) -> Dict[str, str]:
+        """Returns what to display: the page, the title, and the server if it is a distant one."""
+        parts = urlsplit(self._url)
+        server = "" if parts.hostname in LOCAL_HOSTS else parts.netloc.rsplit("@", 1)[-1]
+        return {"url": self._url, "title": self._title, "server": server}
 
     def minimize(self):
         """Minimizes the window."""
@@ -252,11 +187,10 @@ class WindowApi:
         return self._qt_runner.received.emit
 
     def _set_maximized(self, maximized: bool):
-        """Stores the window state, whatever changed it, and hides the edges of a maximized one."""
+        """Stores the window state, whatever changed it, and gives it to the bar."""
         self._maximized = maximized
         self._window.run_js(
-            "document.getElementById('scivianna-window')?.classList"
-            f".toggle('maximized', {str(maximized).lower()})"
+            f"document.body.classList.toggle('maximized', {str(maximized).lower()})"
         )
 
     def _on_shown(self):
@@ -267,31 +201,31 @@ class WindowApi:
             native = self._window.native
             self._on_window_thread(lambda: window_win32.enable_snap(_win32_handle(native)))
 
-    def _on_loaded(self):
-        """Adds the controls to the page, at each load."""
-        edges = "[" + ", ".join(f'"{edge}"' for edge in EDGES) + "]"
-        self._window.run_js(CONTROLS_JS.replace("EDGES.map", f"{edges}.map"))
-        if self._maximized:
-            self._set_maximized(True)
-
 
 def _win32_handle(native: Any) -> int:
     """Returns the handle of a WinForms window."""
     return int(native.Handle.ToInt64())
 
 
-def _reachable(url: str) -> bool:
-    """Whether something listens at the URL."""
-    parts = urlsplit(url)
+def _can_be_framed(url: str) -> bool:
+    """Whether the server answers, and allows its page to be displayed in a frame."""
+    handlers = []
+    if urlsplit(url).hostname in LOCAL_HOSTS:
+        handlers.append(urllib.request.ProxyHandler({}))
+    # HEAD, as a GET would make the server build a panel for nothing.
     try:
-        port = parts.port or (443 if parts.scheme.lower() == "https" else 80)
-        socket.create_connection((parts.hostname, port), timeout=3.0).close()
-        return True
+        request = urllib.request.Request(url, method="HEAD")
+        headers = urllib.request.build_opener(*handlers).open(request, timeout=5.0).headers
+    except urllib.error.HTTPError as e:
+        # Panel does not implement HEAD, the headers are still provided.
+        headers = e.headers
     except (OSError, ValueError):
         return False
+    policies = " ".join(headers.get_all("Content-Security-Policy") or [])
+    return "X-Frame-Options" not in headers and "frame-ancestors" not in policies.lower()
 
 
-def run_window(url: str, title: str, width: int, height: int, title_bar: bool = False):
+def run_window(url: str, title: str, width: int, height: int, system_bar: bool = False):
     """Displays a URL in a window, blocks until it is closed.
 
     Parameters
@@ -304,27 +238,31 @@ def run_window(url: str, title: str, width: int, height: int, title_bar: bool = 
         Window width
     height : int
         Window height
-    title_bar : bool, optional
-        Keeps the title bar of the system. It is always kept on macOS, and if the server can't be
-        reached: an error page may not get the buttons.
+    system_bar : bool, optional
+        Uses the title bar of the system. It is always the case on macOS, and if the server can't be
+        reached or refuses to be displayed in a frame.
     """
     import webview
 
     # Disabled by default in pywebview, required to export data and save layouts.
     webview.settings["ALLOW_DOWNLOADS"] = True
 
-    frameless = not title_bar and sys.platform != "darwin" and _reachable(url)
-    options = {}
-    if frameless:
-        api = WindowApi()
-        options = {"js_api": api, "frameless": True, "easy_drag": False}
-
-    window = webview.create_window(title, url, width=width, height=height, **options)
-
-    if frameless:
+    if system_bar or sys.platform == "darwin" or not _can_be_framed(url):
+        webview.create_window(title, url, width=width, height=height)
+    else:
+        api = WindowApi(url, title)
+        window = webview.create_window(
+            title,
+            str(BAR_PAGE),
+            js_api=api,
+            width=width,
+            height=height,
+            min_size=(480, 320),
+            frameless=True,
+            easy_drag=False,
+        )
         api._window = window
         window.events.shown += lambda *_: api._on_shown()
-        window.events.loaded += lambda *_: api._on_loaded()
         window.events.maximized += lambda *_: api._set_maximized(True)
         window.events.restored += lambda *_: api._set_maximized(False)
 

@@ -1,5 +1,5 @@
 """
-Moves, resizes and snapping of a window without title bar on Windows, adapted from the ocbox manager.
+Moves, resizes and snapping of a window without system title bar on Windows, adapted from the ocbox manager.
 
 Windows only snaps and maximizes properly (next to the taskbar) a window having a caption and a sizing
 frame. Both are given to the window, and its whole area to the page for them to stay out of sight.

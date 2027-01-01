@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<!-- Window of scivianna.window: our own top bar, and the page of the server below it. The page is in a
+     frame: it keeps its whole area, and has no access to the window functions (pywebview.api). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Scivianna</title>
+<style>
+  :root { --bar: 40px; --ink: #26324a; --muted: #6c778c; --line: #dfe3ea; --hover: #e4e8ef; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; overflow: hidden; background: #fff; }
+  body { display: flex; flex-direction: column; color: var(--ink); user-select: none; cursor: default;
+    font: 500 13px/1 "Segoe UI Variable Text", "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", sans-serif; }
+
+  #bar { flex: none; height: var(--bar); display: flex; align-items: center; gap: 10px; padding-left: 14px;
+    background: linear-gradient(#fbfcfd, #f3f5f8); border-bottom: 1px solid var(--line); }
+  #bar > :not(#buttons) { pointer-events: none; }
+  #logo { flex: none; width: 18px; height: 18px; }
+  #title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
+  #server { flex: none; padding: 4px 9px; border-radius: 99px;
+    background: #e8edf5; color: var(--muted); font-size: 11.5px; }
+  #server[hidden] { display: none; }
+
+  #buttons { flex: none; margin-left: auto; height: 100%; display: flex; }
+  button { width: 46px; border: 0; padding: 0; background: transparent; color: var(--muted); display: grid;
+    place-items: center; transition: background .1s, color .1s; }
+  button:hover { background: var(--hover); color: var(--ink); }
+  button.close:hover { background: #c42b1c; color: #fff; }
+  button svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.3;
+    stroke-linecap: round; stroke-linejoin: round; }
+  .restore, .maximized .maximize { display: none; }
+  .maximized .restore { display: block; }
+  /* The window is behind another one */
+  .inactive #logo, .inactive #title, .inactive button:not(:hover) { opacity: .55; }
+
+  iframe { flex: 1; width: 100%; min-height: 0; border: 0; background: #fff; }
+
+  .grip { position: fixed; z-index: 1; }
+  .maximized .grip { display: none; }
+  [data-edge=left], [data-edge=right] { top: 6px; bottom: 6px; width: 4px; cursor: ew-resize; }
+  [data-edge=top], [data-edge=bottom] { left: 6px; right: 6px; height: 4px; cursor: ns-resize; }
+  [data-edge=topleft], [data-edge=bottomright] { width: 6px; height: 6px; cursor: nwse-resize; }
+  [data-edge=topright], [data-edge=bottomleft] { width: 6px; height: 6px; cursor: nesw-resize; }
+  [data-edge*=top] { top: 0; }
+  [data-edge*=bottom] { bottom: 0; }
+  [data-edge*=left] { left: 0; }
+  [data-edge*=right] { right: 0; }
+  [data-edge=left], [data-edge=right] { top: 6px; }
+</style>
+</head>
+<body>
+  <header id="bar">
+    <svg id="logo" viewBox="0 0 18 18">
+      <rect width="8.3" height="8.3" rx="2" fill="#053061"/>
+      <rect x="9.7" width="8.3" height="8.3" rx="2" fill="#6bacd1"/>
+      <rect y="9.7" width="8.3" height="8.3" rx="2" fill="#f4a582"/>
+      <rect x="9.7" y="9.7" width="8.3" height="8.3" rx="2" fill="#b2182b"/>
+    </svg>
+    <div id="title"></div>
+    <div id="server" hidden></div>
+    <div id="buttons">
+      <button title="Minimize" data-do="minimize"><svg viewBox="0 0 20 20"><path d="M5.5 10h9"/></svg></button>
+      <button title="Maximize or restore" data-do="toggle_maximize">
+        <svg class="maximize" viewBox="0 0 20 20"><rect x="5.5" y="5.5" width="9" height="9" rx="1.5"/></svg>
+        <svg class="restore" viewBox="0 0 20 20"><rect x="4.5" y="7.5" width="8" height="8" rx="1.5"/><path
+          d="M7.5 5h6a2 2 0 0 1 2 2v6"/></svg>
+      </button>
+      <button title="Close" data-do="close" class="close"><svg viewBox="0 0 20 20"><path
+        d="M5.8 5.8l8.4 8.4M14.2 5.8l-8.4 8.4"/></svg></button>
+    </div>
+  </header>
+  <iframe id="page" allow="clipboard-read; clipboard-write; fullscreen"></iframe>
+  <div class="grip" data-edge="left"></div><div class="grip" data-edge="right"></div>
+  <div class="grip" data-edge="top"></div><div class="grip" data-edge="bottom"></div>
+  <div class="grip" data-edge="topleft"></div><div class="grip" data-edge="topright"></div>
+  <div class="grip" data-edge="bottomleft"></div><div class="grip" data-edge="bottomright"></div>
+<script>
+  const get = (id) => document.getElementById(id);
+  const api = (name, ...args) => window.pywebview.api[name](...args).catch(() => {});
+
+  async function start() {
+    const { url, title, server } = await window.pywebview.api.get_page();
+    document.title = get("title").textContent = title;
+    get("server").textContent = server;
+    get("server").hidden = !server;
+    // The keyboard shortcuts of the panels need the focus
+    get("page").onload = () => get("page").focus();
+    get("page").src = url;
+  }
+  if (window.pywebview && window.pywebview.api && window.pywebview.api.get_page) start();
+  else addEventListener("pywebviewready", start, { once: true });
+
+  get("buttons").addEventListener("click", (ev) => {
+    const button = ev.target.closest("button");
+    if (button) api(button.dataset.do);
+  });
+
+  // The system moves the window once the mouse moves: it then takes the mouse until its release, and
+  // a double click would never be seen if it was done on the press.
+  let pressed = null;
+  addEventListener("mousedown", (ev) => {
+    if (ev.button !== 0) return;
+    if (ev.target.dataset.edge) {
+      ev.preventDefault();
+      api("start_drag", ev.target.dataset.edge);
+    } else if (ev.target === get("bar")) {
+      ev.preventDefault();
+      pressed = ev.detail === 1 ? { x: ev.screenX, y: ev.screenY } : null;
+      if (ev.detail === 2) api("toggle_maximize");
+    }
+  });
+  addEventListener("mousemove", (ev) => {
+    if (!pressed) return;
+    if (!(ev.buttons & 1)) { pressed = null; return; }
+    if (Math.abs(ev.screenX - pressed.x) + Math.abs(ev.screenY - pressed.y) < 4) return;
+    pressed = null;
+    api("start_drag", "caption");
+  });
+  addEventListener("mouseup", () => { pressed = null; });
+
+  // The focus going to the frame blurs this page too, but the document still has it
+  const showActive = () => document.body.classList.toggle("inactive", !document.hasFocus());
+  addEventListener("focus", showActive);
+  addEventListener("blur", () => setTimeout(showActive, 50));
+</script>
+</body>
+</html>

@@ -67,7 +67,7 @@ panel.show()
 The functions accept a panel, a layout, or a function without argument building one, called for each session.
 `open_window` also accepts the URL of a running server. On Linux, pywebview needs GTK or Qt, for example `pip install pywebview[qt]`.
 
-The window has no title bar on Windows and Linux: move the mouse to its top edge to show its buttons and the strip moving it. The empty part of the sidebar moves it too, and its edges resize it. `title_bar=True` keeps the system one.
+On Windows and Linux, the window has its own top bar, showing the address of a distant server. `system_bar=True` uses the one of the system.
 
 **From a distant machine**, start the server where the data is:
 

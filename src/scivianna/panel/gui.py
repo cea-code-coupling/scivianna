@@ -141,8 +141,6 @@ class GUI:
             ),
             margin=0,
             sizing_mode="stretch_height",
-            # Its empty part moves the window (scivianna.window)
-            css_classes=["scivianna-sidebar"],
         )
 
     def add_extension(self, extension: Extension):

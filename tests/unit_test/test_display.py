@@ -156,9 +156,9 @@ def test_open_window_url(window_command, monkeypatch):
     display.open_window("http://distant:5006", title="--title", block=True)
     assert calls[0][1:4] == ["-m", "scivianna.display", "http://distant:5006"]
     assert "--title=--title" in calls[0]
-    assert "--title-bar" not in calls[0]
-    display.open_window("http://distant:5006", title_bar=True, block=True)
-    assert "--title-bar" in calls[1]
+    assert "--system-bar" not in calls[0]
+    display.open_window("http://distant:5006", system_bar=True, block=True)
+    assert "--system-bar" in calls[1]
 
 
 @pytest.mark.default

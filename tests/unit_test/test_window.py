@@ -1,7 +1,9 @@
-"""Unit tests of the window without title bar."""
+"""Unit tests of the window with its own top bar."""
 
-import socket
+import http.server
+import re
 import sys
+import threading
 
 import pytest
 
@@ -25,16 +27,16 @@ class FakeWindow:
 @pytest.fixture
 def api():
     """Window functions linked to a fake window."""
-    window_api = window.WindowApi()
+    window_api = window.WindowApi("http://distant:5006", "Title")
     window_api._window = FakeWindow()
     return window_api
 
 
 @pytest.mark.default
-def test_only_window_functions_given_to_the_page(api):
-    """The displayed page, maybe from a distant server, only gets the title bar functions."""
+def test_only_bar_functions_exposed(api):
+    """The bar only gets the functions it needs."""
     public = {name for name in dir(api) if not name.startswith("_")}
-    assert public == {"minimize", "toggle_maximize", "close", "start_drag"}
+    assert public == {"get_page", "minimize", "toggle_maximize", "close", "start_drag"}
 
 
 @pytest.mark.default
@@ -55,27 +57,64 @@ def test_start_drag_refused(api):
 
 
 @pytest.mark.default
-def test_controls_added_at_each_load(api):
-    """The controls are complete scripts, and a reloaded page knows the window is maximized."""
-    api._on_loaded()
-    api._set_maximized(True)
-    api._on_loaded()
-    scripts = [call[1] for call in api._window.calls]
-    assert "EDGES" not in scripts[0] and '"bottomright"].map' in scripts[0]
-    assert scripts[2] == scripts[0]
-    assert "true" in scripts[3]
+@pytest.mark.parametrize(
+    "url, server",
+    [
+        ("http://distant:5006/app", "distant:5006"),
+        ("https://user:secret@distant", "distant"),
+        ("http://127.0.0.1:5006", ""),
+        ("http://localhost:5006", ""),
+    ],
+)
+def test_server_named_if_distant(url, server):
+    """The bar names a distant server, without the credentials of its url."""
+    page = window.WindowApi(url, "Title").get_page()
+    assert page == {"url": url, "title": "Title", "server": server}
 
 
 @pytest.mark.default
-def test_reachable():
-    """A server that can't be reached is detected, the window then keeps its title bar."""
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        sock.listen()
-        url = f"http://127.0.0.1:{sock.getsockname()[1]}"
-        assert window._reachable(url)
-    assert not window._reachable(url)
-    assert not window._reachable("http://127.0.0.1:not_a_port")
+def test_bar_page_uses_the_exposed_functions(api):
+    """The page of the bar is found, and only calls existing functions and edges."""
+    page = window.BAR_PAGE.read_text(encoding="utf-8")
+    assert set(re.findall(r'data-do="(\w+)"', page)) == {"minimize", "toggle_maximize", "close"}
+    assert set(re.findall(r'<div class="grip" data-edge="(\w+)"', page)) == set(window.EDGES)
+
+
+@pytest.mark.default
+@pytest.mark.parametrize(
+    "status, headers, expected",
+    [
+        (200, {}, True),
+        (405, {}, True),
+        (200, {"X-Frame-Options": "SAMEORIGIN"}, False),
+        (403, {"Content-Security-Policy": "default-src *; frame-ancestors 'self'"}, False),
+    ],
+)
+def test_can_be_framed(status, headers, expected):
+    """A server refusing to be in a frame, or not answering, is displayed with the system bar."""
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        """Answers with the given status and headers."""
+
+        def do_HEAD(self):
+            """Answers a HEAD request."""
+            self.send_response(status)
+            for name, value in headers.items():
+                self.send_header(name, value)
+            self.end_headers()
+
+        def log_message(self, *args):
+            """Logs nothing."""
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    url = f"http://127.0.0.1:{server.server_port}"
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        assert window._can_be_framed(url) == expected
+    finally:
+        server.shutdown()
+        server.server_close()
+    assert not window._can_be_framed(url)
 
 
 @pytest.mark.default

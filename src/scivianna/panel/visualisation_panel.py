@@ -392,7 +392,7 @@ class VisualizationPanel(pn.viewable.Viewer):
         width: int = 1280,
         height: int = 800,
         block: Optional[bool] = None,
-        title_bar: bool = False,
+        system_bar: bool = False,
     ) -> subprocess.Popen:
         """Opens the panel in a native window, requires pywebview (scivianna[window]).
 
@@ -406,8 +406,8 @@ class VisualizationPanel(pn.viewable.Viewer):
             Window height
         block : bool, optional
             Waits for the window to be closed, by default True except in a notebook
-        title_bar : bool, optional
-            Keeps the title bar of the system, by default False
+        system_bar : bool, optional
+            Uses the title bar of the system, by default False
 
         Returns
         -------
@@ -420,7 +420,7 @@ class VisualizationPanel(pn.viewable.Viewer):
             width=width,
             height=height,
             block=block,
-            title_bar=title_bar,
+            system_bar=system_bar,
         )
 
     def rename(self, name: str):

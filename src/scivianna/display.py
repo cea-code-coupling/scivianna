@@ -257,15 +257,14 @@ def open_window(
     width: int = 1280,
     height: int = 800,
     block: Optional[bool] = None,
-    title_bar: bool = False,
+    system_bar: bool = False,
 ) -> subprocess.Popen:
     """Opens a panel, a layout, or the URL of a running server in a native window.
 
     The window opens on the machine calling this function. To display a panel running on a distant
     machine, call :func:`serve` there and provide its URL to this function here.
 
-    The window has no title bar on Windows and Linux: move the mouse to its top edge to show its
-    buttons and the strip moving it. The empty part of the sidebar moves it as well.
+    On Windows and Linux, the window has its own top bar in place of the system one.
 
     If an object is provided, it is served to this machine only until the window is closed.
 
@@ -281,8 +280,8 @@ def open_window(
         Window height
     block : bool, optional
         Waits for the window to be closed, by default True except in a notebook
-    title_bar : bool, optional
-        Keeps the title bar of the system, by default False
+    system_bar : bool, optional
+        Uses the title bar of the system, by default False
 
     Returns
     -------
@@ -313,8 +312,8 @@ def open_window(
     # A GUI toolkit must own the main thread, and blocks it: the window gets its own process.
     command = [sys.executable, "-m", "scivianna.display", url]
     command += [f"--title={title}", f"--width={width}", f"--height={height}"]
-    if title_bar:
-        command.append("--title-bar")
+    if system_bar:
+        command.append("--system-bar")
     try:
         process = subprocess.Popen(command)
     except OSError:
@@ -365,7 +364,7 @@ def main(arguments: Optional[List[str]] = None):
     parser.add_argument("--title", default="Scivianna", help="window title")
     parser.add_argument("--width", type=int, default=1280, help="window width")
     parser.add_argument("--height", type=int, default=800, help="window height")
-    parser.add_argument("--title-bar", action="store_true", help="keep the system title bar")
+    parser.add_argument("--system-bar", action="store_true", help="use the system title bar")
     args = parser.parse_args(arguments)
 
     try:
@@ -377,7 +376,7 @@ def main(arguments: Optional[List[str]] = None):
 
     from scivianna.window import run_window
 
-    run_window(args.url, args.title, args.width, args.height, title_bar=args.title_bar)
+    run_window(args.url, args.title, args.width, args.height, system_bar=args.system_bar)
 
 
 if __name__ == "__main__":
