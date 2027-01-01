@@ -15,7 +15,7 @@
   #bar { flex: none; height: var(--bar); display: flex; align-items: center; gap: 10px; padding-left: 14px;
     background: linear-gradient(#fbfcfd, #f3f5f8); border-bottom: 1px solid var(--line); }
   #bar > :not(#buttons) { pointer-events: none; }
-  #logo { flex: none; width: 18px; height: 18px; }
+  #logo { flex: none; width: 26px; height: 26px; }
   #title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
   #server { flex: none; padding: 4px 9px; border-radius: 99px;
     background: #e8edf5; color: var(--muted); font-size: 11.5px; }
@@ -50,12 +50,7 @@
 </head>
 <body>
   <header id="bar">
-    <svg id="logo" viewBox="0 0 18 18">
-      <rect width="8.3" height="8.3" rx="2" fill="#053061"/>
-      <rect x="9.7" width="8.3" height="8.3" rx="2" fill="#6bacd1"/>
-      <rect y="9.7" width="8.3" height="8.3" rx="2" fill="#f4a582"/>
-      <rect x="9.7" y="9.7" width="8.3" height="8.3" rx="2" fill="#b2182b"/>
-    </svg>
+    <img id="logo" alt="">
     <div id="title"></div>
     <div id="server" hidden></div>
     <div id="buttons">
@@ -79,8 +74,9 @@
   const api = (name, ...args) => window.pywebview.api[name](...args).catch(() => {});
 
   async function start() {
-    const { url, title, server } = await window.pywebview.api.get_page();
+    const { url, title, server, logo } = await window.pywebview.api.get_page();
     document.title = get("title").textContent = title;
+    get("logo").src = logo;
     get("server").textContent = server;
     get("server").hidden = !server;
     // The keyboard shortcuts of the panels need the focus

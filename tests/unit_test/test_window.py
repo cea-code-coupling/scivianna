@@ -69,7 +69,9 @@ def test_start_drag_refused(api):
 def test_server_named_if_distant(url, server):
     """The bar names a distant server, without the credentials of its url."""
     page = window.WindowApi(url, "Title").get_page()
+    logo = page.pop("logo")
     assert page == {"url": url, "title": "Title", "server": server}
+    assert logo.startswith("data:image/svg+xml;base64,")
 
 
 @pytest.mark.default
@@ -78,6 +80,34 @@ def test_bar_page_uses_the_exposed_functions(api):
     page = window.BAR_PAGE.read_text(encoding="utf-8")
     assert set(re.findall(r'data-do="(\w+)"', page)) == {"minimize", "toggle_maximize", "close"}
     assert set(re.findall(r'<div class="grip" data-edge="(\w+)"', page)) == set(window.EDGES)
+
+
+@pytest.mark.default
+@pytest.mark.parametrize("system_bar", [True, False])
+def test_window_icon(monkeypatch, system_bar):
+    """The window has the scivianna icon, with both bars. It includes the sizes of the task bar."""
+    from unittest.mock import MagicMock
+
+    from PIL import Image
+
+    webview = MagicMock()
+    monkeypatch.setitem(sys.modules, "webview", webview)
+    monkeypatch.setattr(window, "_can_be_framed", lambda url: True)
+    window.run_window("http://127.0.0.1:5006", "Title", 800, 600, system_bar=system_bar)
+
+    icon = webview.start.call_args.kwargs["icon"]
+    with Image.open(icon) as image:
+        assert image.format == "ICO"
+        assert {(16, 16), (24, 24), (32, 32), (48, 48)} <= image.info["sizes"]
+
+
+@pytest.mark.default
+@pytest.mark.skipif(sys.platform != "win32", reason="Windows only")
+def test_win32_app_id():
+    """Windows accepts the application name."""
+    from scivianna import window_win32
+
+    assert window_win32.set_app_id(window.APP_ID)
 
 
 @pytest.mark.default

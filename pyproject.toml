@@ -67,7 +67,7 @@ graph = [
     "scivianna-graph>=0.2.0"
 ]
 window = [
-    "pywebview",
+    "pywebview>=6.2",  # first version with a window icon on Windows
 ]
 test = [
     "pytest-xdist",
@@ -109,6 +109,7 @@ scivianna = [
     "component/dist/*.js",
     "input_file/*",
     "icon/*.svg",
+    "icon/*.ico",
     "window_ui/*.html",
     "utils/*",
     "*.sh",
@@ -122,6 +123,7 @@ scivianna_example = [
     "europe_grid/*",
     "image/*.png",
     "med/*",
+    "logo/*",
     "mandelbrot/*",
     "*/README.md",
     "*.md"

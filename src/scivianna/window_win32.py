@@ -104,10 +104,30 @@ user32.GetDpiForWindow.argtypes = [wintypes.HWND]
 user32.GetSystemMetricsForDpi.argtypes = [ctypes.c_int, wintypes.UINT]
 shell32.SHAppBarMessage.restype = ctypes.c_size_t
 shell32.SHAppBarMessage.argtypes = [wintypes.DWORD, ctypes.POINTER(AppBarData)]
+shell32.SetCurrentProcessExplicitAppUserModelID.restype = ctypes.c_long
+shell32.SetCurrentProcessExplicitAppUserModelID.argtypes = [wintypes.LPCWSTR]
 
 _procedures = {}
 """ Window handle: (our window procedure, the previous one). Also keeps ours alive.
 """
+
+
+def set_app_id(name: str) -> bool:
+    """Separates the windows of this process from the Python ones in the taskbar.
+
+    Otherwise, the taskbar displays the Python icon. To be called before creating a window.
+
+    Parameters
+    ----------
+    name : str
+        Application name, shared by all its processes
+
+    Returns
+    -------
+    bool
+        False if refused by Windows
+    """
+    return shell32.SetCurrentProcessExplicitAppUserModelID(name) >= 0
 
 
 def start_drag(hwnd: int, where: str) -> bool:
