@@ -14,7 +14,8 @@
   #open { display: inline-block; margin-right: 16px; padding: 9px 18px; border-radius: 8px; background: #053061;
     color: #fff; text-decoration: none; }
   #help { margin: 24px 0 0; padding-top: 16px; border-top: 1px solid #dfe3ea; color: #5b667b; font-size: 13px; }
-  code { display: block; margin-top: 6px; padding: 8px 10px; border-radius: 6px; background: #f3f5f8; color: #26324a; }
+  code { display: block; margin-top: 6px; padding: 8px 10px; border-radius: 6px; background: #f3f5f8; color: #26324a;
+    overflow-wrap: anywhere; user-select: all; }
 </style>
 </head>
 <body>
@@ -23,8 +24,7 @@
     <p>Accept the request of the browser to open the window. This tab can then be closed.</p>
     <a id="open">Open the window</a><a id="stay">Use the browser instead</a>
     <div id="help">Nothing happens? Run this once in PowerShell, on this computer:
-      <code>pip install "scivianna[window]"</code>
-      <code>python -m scivianna.display --register</code>
+      <code>$v="$HOME\.scivianna-window"; python -m venv $v; &amp; "$v\Scripts\python" -m pip install -U "scivianna[window]"; &amp; "$v\Scripts\python" -m scivianna.display --register</code>
     </div>
   </main>
 <script>
