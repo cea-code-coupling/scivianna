@@ -70,8 +70,10 @@ def websocket_accepted(server: display.PanelServer, origin: str) -> bool:
 
 @pytest.mark.default
 def test_serve_is_local_and_accepts_forwarded_ports():
-    """By default the server listens on this machine only, under its two names."""
-    server = display.serve(pn.pane.HTML("content"), allowed_origins=["localhost:1234"])
+    """A server restricted to this machine accepts its two names and the given origins."""
+    server = display.serve(
+        pn.pane.HTML("content"), address="127.0.0.1", allowed_origins=["localhost:1234"]
+    )
     port = server.url.split(":")[-1]
     try:
         assert server.url == f"http://127.0.0.1:{port}"
@@ -87,9 +89,10 @@ def test_serve_is_local_and_accepts_forwarded_ports():
 
 @pytest.mark.default
 def test_serve_all_interfaces():
-    """Serving on the network accepts the machine name on top of the local names."""
-    server = display.serve(pn.pane.HTML("content"), address="0.0.0.0")
+    """By default the server url is the machine one, and its local names are accepted too."""
+    server = display.serve(pn.pane.HTML("content"))
     port = server.url.split(":")[-1]
+    assert "127.0.0.1" not in server.url and "0.0.0.0" not in server.url
     server.url = f"http://127.0.0.1:{port}"
     try:
         assert websocket_accepted(server, f"{socket.gethostname().lower()}:{port}")
@@ -140,6 +143,7 @@ def test_show_opens_browser(monkeypatch):
     server = display.show(pn.pane.HTML("content"), block=False)
     try:
         assert opened == [server.url]
+        assert server.url.startswith("http://127.0.0.1:")
     finally:
         server.stop()
 
@@ -152,6 +156,9 @@ def test_open_window_url(window_command, monkeypatch):
     display.open_window("http://distant:5006", title="--title", block=True)
     assert calls[0][1:4] == ["-m", "scivianna.display", "http://distant:5006"]
     assert "--title=--title" in calls[0]
+    assert "--title-bar" not in calls[0]
+    display.open_window("http://distant:5006", title_bar=True, block=True)
+    assert "--title-bar" in calls[1]
 
 
 @pytest.mark.default
@@ -165,6 +172,7 @@ def test_open_window_stops_its_server(window_command, monkeypatch, block):
     )
     window_command("")
     display.open_window(pn.pane.HTML("content"), block=block)
+    assert servers[0].url.startswith("http://127.0.0.1:")
     servers[0]._thread.join(timeout=20)
     assert not servers[0].running
 

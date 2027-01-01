@@ -67,13 +67,17 @@ panel.show()
 The functions accept a panel, a layout, or a function without argument building one, called for each session.
 `open_window` also accepts the URL of a running server. On Linux, pywebview needs GTK or Qt, for example `pip install pywebview[qt]`.
 
+The window has no title bar on Windows and Linux: move the mouse to its top edge to show its buttons and the strip moving it. The empty part of the sidebar moves it too, and its edges resize it. `title_bar=True` keeps the system one.
+
 **From a distant machine**, start the server where the data is:
 
 ```python
 panel.serve(port=5006)
 ```
 
-It listens on `127.0.0.1`. VS Code forwards the port automatically in a remote session; otherwise forward it with SSH:
+It prints the machine URL, to open in a browser or with `python -m scivianna.display <url>`.
+
+There is no authentication: anyone on the network can open it, and browse and load files of the machine. On an untrusted network, restrict it to the machine with `serve(address="127.0.0.1", port=5006)`. VS Code can still forward the port in a remote session, and SSH too:
 
 ```bash
 ssh -N -L 5006:localhost:5006 user@host
@@ -86,8 +90,6 @@ python -m scivianna.display http://localhost:5006
 ```
 
 Keep the same port on both sides. If it must differ, for example 5007 locally, use `serve(allowed_origins=["localhost:5007"])`.
-
-`serve(address="0.0.0.0")` exposes the server to the network. There is no authentication, and the interface can browse and load files of the machine.
 
 ### Running the Demonstrator
 Scivianna includes a `scivianna_example` module with several demonstration cases.

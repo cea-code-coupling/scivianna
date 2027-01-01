@@ -256,6 +256,6 @@ def make_demo(return_slaves=False) -> pmui.Page:
 
 
 if __name__ == "__main__":
-    from scivianna.display import show
+    from scivianna.display import serve
 
-    show(make_demo)
+    serve(make_demo)

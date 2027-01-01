@@ -30,6 +30,7 @@ scivianna/
 │   ├── enums.py                 # Enumeration types (GeometryType, VisualizationMode, UpdateEvent, PanelType)
 │   ├── slave.py                 # ComputeSlave + worker process
 │   ├── display.py               # show / serve / open_window (browser, server, pywebview window)
+│   ├── window.py                # Window without title bar, run in its own process (window_win32.py on Windows)
 │   │
 │   ├── interface/
 │   │   ├── generic_interface.py  # Abstract base classes for all code interfaces

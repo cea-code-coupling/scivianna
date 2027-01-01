@@ -3,7 +3,7 @@
 from typing import Dict
 
 from scivianna.constants import X, Y, Z
-from scivianna.display import show
+from scivianna.display import serve
 from scivianna.enums import UpdateEvent
 from scivianna.layout.gridstack import GridStackLayout
 from scivianna.panel.visualisation_panel import VisualizationPanel
@@ -62,4 +62,4 @@ def get_template():
 
 
 if __name__ == "__main__":
-    show(get_template)
+    serve(get_template)

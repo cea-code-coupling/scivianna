@@ -127,7 +127,7 @@ def _as_servable(target: Any) -> Any:
 
 def serve(
     target: Any,
-    address: str = LOOPBACK,
+    address: str = ALL_INTERFACES,
     port: int = 0,
     allowed_origins: Sequence[str] = (),
     title: Optional[str] = None,
@@ -135,10 +135,10 @@ def serve(
 ) -> PanelServer:
     """Starts a server displaying a panel or a layout, and returns without waiting.
 
-    By default, the server can only be reached from this machine. That includes the ports forwarded
-    by SSH or VS Code, which is the recommended way to open it from another machine. Providing
-    another address exposes it to the network **without any authentication**, while the interface
-    allows browsing and loading the files of this machine.
+    By default, the server can be reached at the address of this machine by anyone on its network,
+    **without any authentication**, while the interface allows browsing and loading the files of
+    this machine. Use ``address="127.0.0.1"`` to restrict it to this machine, which includes the
+    ports forwarded by SSH or VS Code.
 
     Parameters
     ----------
@@ -146,7 +146,7 @@ def serve(
         Object to display, shared by all the sessions, or a function without argument building it,
         called for each session to separate them.
     address : str, optional
-        Address to listen on, "0.0.0.0" for all the networks of the machine, by default "127.0.0.1"
+        Address to listen on, by default "0.0.0.0" for all the networks of the machine
     port : int, optional
         Port to listen on, by default 0 to select a free one
     allowed_origins : Sequence[str], optional
@@ -170,14 +170,18 @@ def serve(
         url_host = LOOPBACK
         hosts = [LOOPBACK, "localhost"]
     else:
-        url_host = socket.gethostname() if address == ALL_INTERFACES else address
+        url_host = address
         hosts = [address, socket.gethostname(), socket.getfqdn()]
         if address == ALL_INTERFACES:
-            hosts += [LOOPBACK, "localhost"]
             try:
-                hosts += socket.gethostbyname_ex(socket.gethostname())[2]
+                ips = socket.gethostbyname_ex(socket.gethostname())[2]
             except OSError:
                 logger.warning("Could not get the addresses of %s", socket.gethostname())
+                ips = []
+            hosts += [LOOPBACK, "localhost"] + ips
+            # Some systems only link the machine name to a loopback address (127.0.1.1).
+            network_ips = [ip for ip in ips if not ip.startswith("127.")]
+            url_host = network_ips[0] if network_ips else socket.gethostname()
 
     # The browsers send the host names in lower case. dict.fromkeys removes the duplicates.
     origins = list(dict.fromkeys([f"{host.lower()}:{port}" for host in hosts] + list(allowed_origins)))
@@ -241,7 +245,7 @@ def show(
     PanelServer
         Server displaying the object
     """
-    server = serve(target, port=port, title=title, open_browser=True)
+    server = serve(target, address=LOOPBACK, port=port, title=title, open_browser=True)
     if block or (block is None and not _in_event_loop()):
         server.wait()
     return server
@@ -253,11 +257,15 @@ def open_window(
     width: int = 1280,
     height: int = 800,
     block: Optional[bool] = None,
+    title_bar: bool = False,
 ) -> subprocess.Popen:
     """Opens a panel, a layout, or the URL of a running server in a native window.
 
     The window opens on the machine calling this function. To display a panel running on a distant
     machine, call :func:`serve` there and provide its URL to this function here.
+
+    The window has no title bar on Windows and Linux: move the mouse to its top edge to show its
+    buttons and the strip moving it. The empty part of the sidebar moves it as well.
 
     If an object is provided, it is served to this machine only until the window is closed.
 
@@ -273,6 +281,8 @@ def open_window(
         Window height
     block : bool, optional
         Waits for the window to be closed, by default True except in a notebook
+    title_bar : bool, optional
+        Keeps the title bar of the system, by default False
 
     Returns
     -------
@@ -297,12 +307,14 @@ def open_window(
     if isinstance(target, str):
         url = _check_url(target)
     else:
-        server = serve(target, title=title)
+        server = serve(target, address=LOOPBACK, title=title)
         url = server.url
 
     # A GUI toolkit must own the main thread, and blocks it: the window gets its own process.
     command = [sys.executable, "-m", "scivianna.display", url]
     command += [f"--title={title}", f"--width={width}", f"--height={height}"]
+    if title_bar:
+        command.append("--title-bar")
     try:
         process = subprocess.Popen(command)
     except OSError:
@@ -343,16 +355,6 @@ def _check_url(url: str) -> str:
     return url
 
 
-def _run_window(url: str, title: str, width: int, height: int):
-    """Displays a URL in a pywebview window, blocks until it is closed."""
-    import webview
-
-    # Disabled by default in pywebview, required to export data and save layouts.
-    webview.settings["ALLOW_DOWNLOADS"] = True
-    webview.create_window(title, url, width=width, height=height)
-    webview.start()
-
-
 def main(arguments: Optional[List[str]] = None):
     """Opens a URL in a window from the command line."""
     parser = argparse.ArgumentParser(
@@ -363,6 +365,7 @@ def main(arguments: Optional[List[str]] = None):
     parser.add_argument("--title", default="Scivianna", help="window title")
     parser.add_argument("--width", type=int, default=1280, help="window width")
     parser.add_argument("--height", type=int, default=800, help="window height")
+    parser.add_argument("--title-bar", action="store_true", help="keep the system title bar")
     args = parser.parse_args(arguments)
 
     try:
@@ -372,7 +375,9 @@ def main(arguments: Optional[List[str]] = None):
     if importlib.util.find_spec("webview") is None:
         parser.error("pywebview is not installed, run: pip install scivianna[window]")
 
-    _run_window(args.url, args.title, args.width, args.height)
+    from scivianna.window import run_window
+
+    run_window(args.url, args.title, args.width, args.height, title_bar=args.title_bar)
 
 
 if __name__ == "__main__":

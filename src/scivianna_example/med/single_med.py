@@ -1,6 +1,6 @@
 """Single MED file example served as a panel."""
 
-from scivianna.display import show
+from scivianna.display import serve
 from scivianna.layout.split import SplitLayout
 from scivianna.panel.visualisation_panel import VisualizationPanel
 from scivianna_example.med.layout import get_med_panel
@@ -17,4 +17,4 @@ def get_panel(*args, return_slaves=False, **kwargs) -> VisualizationPanel:
 
 
 if __name__ == "__main__":
-    show(get_panel)
+    serve(get_panel)

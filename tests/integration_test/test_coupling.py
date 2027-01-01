@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 
 import scivianna.utils
-from scivianna.display import show
+from scivianna.display import serve
 from scivianna.plotter_1d.bokeh_1d_plotter import BokehPlotter1D
 from scivianna.plotter_2d.polygon.bokeh import Bokeh2DPolygonPlotter
 from scivianna.utils.serialization import load_gridstack_from_zip, load_layout_from_zip
@@ -89,4 +89,4 @@ if __name__ == "__main__":
             working_directory / "save_layout.zip"
         )
         return layout
-    show(load_layout)
+    serve(load_layout)

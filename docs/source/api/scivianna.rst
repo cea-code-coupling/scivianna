@@ -33,6 +33,14 @@ scivianna.constants module
    :undoc-members:
    :show-inheritance:
 
+scivianna.window module
+-----------------------
+
+.. automodule:: scivianna.window
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 scivianna.enums module
 ----------------------
 

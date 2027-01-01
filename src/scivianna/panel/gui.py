@@ -141,6 +141,8 @@ class GUI:
             ),
             margin=0,
             sizing_mode="stretch_height",
+            # Its empty part moves the window (scivianna.window)
+            css_classes=["scivianna-sidebar"],
         )
 
     def add_extension(self, extension: Extension):
@@ -195,6 +197,6 @@ class GUI:
 
 
 if __name__ == "__main__":
-    from scivianna.display import show
+    from scivianna.display import serve
 
-    show(lambda: GUI().make_panel())
+    serve(lambda: GUI().make_panel())

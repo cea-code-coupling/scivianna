@@ -348,7 +348,7 @@ class VisualizationPanel(pn.viewable.Viewer):
 
     def serve(
         self,
-        address: str = display.LOOPBACK,
+        address: str = display.ALL_INTERFACES,
         port: int = 0,
         allowed_origins: Sequence[str] = (),
         title: Optional[str] = None,
@@ -362,7 +362,7 @@ class VisualizationPanel(pn.viewable.Viewer):
         Parameters
         ----------
         address : str, optional
-            Address to listen on, by default only reachable from this machine
+            Address to listen on, by default all the networks of the machine, without authentication
         port : int, optional
             Port to listen on, by default 0 to select a free one
         allowed_origins : Sequence[str], optional
@@ -392,6 +392,7 @@ class VisualizationPanel(pn.viewable.Viewer):
         width: int = 1280,
         height: int = 800,
         block: Optional[bool] = None,
+        title_bar: bool = False,
     ) -> subprocess.Popen:
         """Opens the panel in a native window, requires pywebview (scivianna[window]).
 
@@ -405,6 +406,8 @@ class VisualizationPanel(pn.viewable.Viewer):
             Window height
         block : bool, optional
             Waits for the window to be closed, by default True except in a notebook
+        title_bar : bool, optional
+            Keeps the title bar of the system, by default False
 
         Returns
         -------
@@ -412,7 +415,12 @@ class VisualizationPanel(pn.viewable.Viewer):
             Process of the window
         """
         return display.open_window(
-            self, title=title or self.panel_name, width=width, height=height, block=block
+            self,
+            title=title or self.panel_name,
+            width=width,
+            height=height,
+            block=block,
+            title_bar=title_bar,
         )
 
     def rename(self, name: str):
