@@ -32,6 +32,9 @@ pip install scivianna[coupling]
 
 # Graph visualization (ReactFlow canvas)
 pip install scivianna[graph]
+
+# Native window (pywebview)
+pip install scivianna[window]
 ```
 
 ## Quick Start
@@ -52,6 +55,43 @@ panel = Panel2D(slave, name="My Panel")
 # Display
 panel.show()
 ```
+
+### Display Options
+
+| Panel method | Function in `scivianna.display` | Purpose |
+|---|---|---|
+| `panel.show()` | `show(target)` | Open in the web browser of this machine |
+| `panel.serve()` | `serve(target)` | Start a server and return it (`.url`, `.wait()`, `.stop()`) |
+| `panel.open_window()` | `open_window(target)` | Open in a native window (`scivianna[window]`) |
+
+The functions accept a panel, a layout, or a function without argument building one, called for each session.
+`open_window` also accepts the URL of a running server. On Linux, pywebview needs GTK or Qt, for example `pip install pywebview[qt]`.
+
+On Windows and Linux, the window has its own top bar, showing the address of a distant server. `system_bar=True` uses the one of the system.
+
+**From a distant machine**, for example in an SSH terminal (VS Code, PowerShell...), the window opens on your own Windows computer. Prepare it once, in PowerShell:
+
+```powershell
+$v="$HOME\.scivianna-window"; python -m venv $v; & "$v\Scripts\python" -m pip install -U "scivianna[window]"; & "$v\Scripts\python" -m scivianna.display --register
+```
+
+It installs scivianna in its own virtual environment (`.scivianna-window` in your user folder), leaving your other Python environments untouched, and makes Windows open the `scivianna://` links with it. No admin right is needed. Run it again to update. To remove it, run the following command, then delete the folder:
+
+```powershell
+& "$HOME\.scivianna-window\Scripts\python" -m scivianna.display --unregister
+```
+
+Then, on the distant machine:
+
+```python
+panel.open_window()
+```
+
+It prints a link: open it with Ctrl+click, and accept the request of the browser to open Scivianna. A VS Code terminal opens the link by itself. The server runs until Ctrl+C. `remote=True` or `remote=False` forces where the window opens.
+
+To use a browser instead, run `panel.serve(port=5006)` and open the URL it prints.
+
+In both cases there is no authentication: anyone on the network can open the server, and browse and load files of the machine. On an untrusted network, use `serve(address="127.0.0.1", port=5006)` and let VS Code forward the port, then open http://localhost:5006, or http://localhost:5006/window for the window. Keep the same port on both sides. If it must differ, for example 5007 locally, use `serve(allowed_origins=["localhost:5007"])`.
 
 ### Running the Demonstrator
 Scivianna includes a `scivianna_example` module with several demonstration cases.

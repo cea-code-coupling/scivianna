@@ -14,6 +14,7 @@ __pycache__
 
 # Web-related files (HTML, JavaScript, Spec file)
 *.html
+!src/scivianna/window_ui/*.html
 *.js
 *.spec
 # Shared object files (compiled extensions)

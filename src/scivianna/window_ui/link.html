@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<!-- Page /window of a server: asks the computer displaying it to open the server in a scivianna window. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{title}}</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #f3f5f8; color: #26324a;
+    font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", sans-serif; }
+  main { max-width: 460px; margin: 24px; padding: 32px; background: #fff; border: 1px solid #dfe3ea; border-radius: 12px; }
+  h1 { margin: 0 0 8px; font-size: 20px; }
+  p { margin: 0 0 20px; }
+  a { color: #1f5f99; }
+  #open { display: inline-block; margin-right: 16px; padding: 9px 18px; border-radius: 8px; background: #053061;
+    color: #fff; text-decoration: none; }
+  #help { margin: 24px 0 0; padding-top: 16px; border-top: 1px solid #dfe3ea; color: #5b667b; font-size: 13px; }
+  code { display: block; margin-top: 6px; padding: 8px 10px; border-radius: 6px; background: #f3f5f8; color: #26324a;
+    overflow-wrap: anywhere; user-select: all; }
+</style>
+</head>
+<body>
+  <main>
+    <h1>{{title}}</h1>
+    <p>Accept the request of the browser to open the window. This tab can then be closed.</p>
+    <a id="open">Open the window</a><a id="stay">Use the browser instead</a>
+    <div id="help">Nothing happens? Run this once in PowerShell, on this computer:
+      <code>$v="$HOME\.scivianna-window"; python -m venv $v; &amp; "$v\Scripts\python" -m pip install -U "scivianna[window]"; &amp; "$v\Scripts\python" -m scivianna.display --register</code>
+    </div>
+  </main>
+<script>
+  // The address seen by the browser is used: it is the right one even if the port is forwarded.
+  const server = new URL(".", location.href).href;
+  const query = new URLSearchParams(location.search);
+  query.set("url", server);
+  query.set("title", document.title);
+  const link = "scivianna://open?" + query;
+  document.getElementById("open").href = link;
+  document.getElementById("stay").href = server;
+  addEventListener("load", () => { location.href = link; });
+</script>
+</body>
+</html>

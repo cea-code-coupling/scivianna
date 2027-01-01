@@ -33,6 +33,22 @@ scivianna.constants module
    :undoc-members:
    :show-inheritance:
 
+scivianna.window module
+-----------------------
+
+.. automodule:: scivianna.window
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
+scivianna.window\_link module
+-----------------------------
+
+.. automodule:: scivianna.window_link
+   :members:
+   :undoc-members:
+   :show-inheritance:
+
 scivianna.enums module
 ----------------------
 
@@ -41,10 +57,10 @@ scivianna.enums module
    :undoc-members:
    :show-inheritance:
 
-scivianna.notebook\_tools module
---------------------------------
+scivianna.display module
+------------------------
 
-.. automodule:: scivianna.notebook_tools
+.. automodule:: scivianna.display
    :members:
    :undoc-members:
    :show-inheritance:

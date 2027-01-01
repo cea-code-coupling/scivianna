@@ -272,5 +272,6 @@ def make_graph_panel(**plotter_kwargs) -> PanelGraph:
 
 
 if __name__ == "__main__":
-    from scivianna.notebook_tools import _serve_panel
-    _serve_panel(make_graph_panel())
+    from scivianna.display import serve
+
+    serve(make_graph_panel())

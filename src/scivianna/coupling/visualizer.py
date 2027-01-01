@@ -34,7 +34,6 @@ from scivianna.interface.time_dataframe import TimeDataFrame
 from scivianna.layout.gridstack import GridStackLayout
 from scivianna.layout.split import SplitDirection, SplitItem, SplitLayout
 from scivianna.logging_config import get_logger
-from scivianna.notebook_tools import get_med_panel
 from scivianna.panel.panel_1d import Panel1D
 from scivianna.panel.panel_2d import Panel2D
 from scivianna.panel.visualisation_panel import VisualizationPanel

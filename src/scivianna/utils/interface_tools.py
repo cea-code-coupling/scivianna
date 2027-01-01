@@ -1,8 +1,11 @@
 """Helpers to discover and instantiate the built-in code interfaces."""
 
 from enum import Enum
+from pathlib import Path
 from typing import Dict, Type, Union
 
+import scivianna
+from scivianna.constants import GEOMETRY
 from scivianna.interface.generic_interface import GenericInterface
 
 
@@ -51,7 +54,11 @@ def get_interface_default_panel(interface: Union[GenericInterfaceEnum, str], tit
         Panel of the code interface, or None
     """
     if interface == GenericInterfaceEnum.MED:
-        from scivianna.notebook_tools import get_med_panel
+        from scivianna.interface.med_interface import MEDInterface
+        from scivianna.panel.panel_2d import Panel2D
+        from scivianna.slave import ComputeSlave
 
-        return get_med_panel(None, title=title)
+        slave = ComputeSlave(MEDInterface)
+        slave.read_file(Path(scivianna.__file__).parent / "input_file" / "power.med", GEOMETRY)
+        return Panel2D(slave, name=title)
     return None

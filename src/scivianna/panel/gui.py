@@ -195,27 +195,6 @@ class GUI:
 
 
 if __name__ == "__main__":
-    import socket
+    from scivianna.display import serve
 
-    ip_adress = socket.gethostbyname(socket.gethostname())
-
-    """
-        Catching a free port to provide to pn.serve
-    """
-    sock = socket.socket()
-    sock.bind((ip_adress, 0))
-    port = sock.getsockname()[1]
-    sock.close()
-
-    def get_panel():
-        """Returns a GUI panel for the demo server."""
-        gui = GUI()
-        return gui.make_panel()
-
-    pn.serve(
-        get_panel,
-        address=ip_adress,
-        websocket_origin=f"{ip_adress}:{port}",
-        port=port,
-        threaded=True,
-    )
+    serve(lambda: GUI().make_panel())

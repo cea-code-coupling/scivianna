@@ -5,13 +5,15 @@ This module provides the abstract base class for all visualization panels,
 defining the common interface and lifecycle methods.
 """
 
+import subprocess
 from pathlib import Path
-from typing import Callable, Dict, List, Optional, Tuple, Type, Union
+from typing import Callable, Dict, List, Optional, Sequence, Tuple, Type, Union
 
 import panel as pn
 import panel_material_ui as pmui
 
 import scivianna
+from scivianna import display
 from scivianna.component.overlay_component import Overlay
 from scivianna.data.data_container import DataContainer
 from scivianna.enums import PanelType, UpdateEvent
@@ -322,6 +324,112 @@ class VisualizationPanel(pn.viewable.Viewer):
     ):
         """Returns the panel to display: the extensions sidebar next to the figure."""
         return pn.Row(self.gui_panel, self.figure, margin=0, sizing_mode="stretch_both")
+
+    def show(
+        self, title: Optional[str] = None, port: int = 0, block: Optional[bool] = None
+    ) -> display.PanelServer:
+        """Displays the panel in the web browser of this machine.
+
+        Parameters
+        ----------
+        title : str, optional
+            Page title, by default the panel name
+        port : int, optional
+            Port to listen on, by default 0 to select a free one
+        block : bool, optional
+            Waits for the server to be stopped, by default True except in a notebook
+
+        Returns
+        -------
+        PanelServer
+            Server displaying the panel
+        """
+        return display.show(self, title=title or self.panel_name, port=port, block=block)
+
+    def serve(
+        self,
+        address: str = display.ALL_INTERFACES,
+        port: int = 0,
+        allowed_origins: Sequence[str] = (),
+        title: Optional[str] = None,
+        open_browser: bool = False,
+    ) -> display.PanelServer:
+        """Starts a server displaying the panel, shared by all the sessions, without waiting.
+
+        To separate the sessions, provide a function to :func:`scivianna.display.serve`, which
+        also details the security considerations and the parameters.
+
+        Parameters
+        ----------
+        address : str, optional
+            Address to listen on, by default all the networks of the machine, without authentication
+        port : int, optional
+            Port to listen on, by default 0 to select a free one
+        allowed_origins : Sequence[str], optional
+            Additional "host:port" from which the page can be opened
+        title : str, optional
+            Page title, by default the panel name
+        open_browser : bool, optional
+            Opens the page in the browser of this machine, by default False
+
+        Returns
+        -------
+        PanelServer
+            Running server, providing its url and a stop function
+        """
+        return display.serve(
+            self,
+            address=address,
+            port=port,
+            allowed_origins=allowed_origins,
+            title=title or self.panel_name,
+            open_browser=open_browser,
+        )
+
+    def open_window(
+        self,
+        title: Optional[str] = None,
+        width: int = 1280,
+        height: int = 800,
+        block: Optional[bool] = None,
+        system_bar: bool = False,
+        remote: Optional[bool] = None,
+    ) -> Union[subprocess.Popen, display.PanelServer]:
+        """Opens the panel in a native window, requires pywebview (scivianna[window]).
+
+        From an SSH session, serves it to the network and prints a link opening the window on the
+        computer of the user, see :func:`scivianna.display.open_window`.
+
+        Parameters
+        ----------
+        title : str, optional
+            Window title, by default the panel name
+        width : int, optional
+            Window width
+        height : int, optional
+            Window height
+        block : bool, optional
+            Waits for the window to be closed, by default True except in a notebook
+        system_bar : bool, optional
+            Uses the title bar of the system, by default False
+        remote : bool, optional
+            Opens the window on the computer of the user instead of this machine, by default True in an
+            SSH session or on a Linux machine without display
+
+        Returns
+        -------
+        Union[subprocess.Popen, display.PanelServer]
+            Process of the window, or running server if remote
+        """
+        return display.open_window(
+            self,
+            title=title or self.panel_name,
+            width=width,
+            height=height,
+            block=block,
+            system_bar=system_bar,
+            remote=remote,
+        )
 
     def rename(self, name: str):
         """Rename current panel

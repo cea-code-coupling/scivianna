@@ -29,6 +29,9 @@ scivianna/
 │   ├── constants.py             # Global string constants (MESH, GEOMETRY, CSV, etc.)
 │   ├── enums.py                 # Enumeration types (GeometryType, VisualizationMode, UpdateEvent, PanelType)
 │   ├── slave.py                 # ComputeSlave + worker process
+│   ├── display.py               # show / serve / open_window (browser, server, pywebview window)
+│   ├── window.py                # Window with its own top bar (window_ui/), run in its own process
+│   ├── window_link.py           # scivianna:// links: window opened on the user computer from a distant server
 │   │
 │   ├── interface/
 │   │   ├── generic_interface.py  # Abstract base classes for all code interfaces
@@ -467,7 +470,7 @@ from scivianna.panel.panel_2d import Panel2D
 slave = ComputeSlave(MEDInterface)
 slave.read_file("path/to/file.med", "geometry")
 panel = Panel2D(slave, name="Demo")
-panel.show()  # or use _show_panel from scivianna.notebook_tools
+panel.show()  # or use panel.serve() / panel.open_window(), see scivianna.display
 ```
 
 3. **Profile** (optional): Set `VIZ_PROFILE=1` environment variable to enable timing logs in interfaces.
@@ -509,5 +512,6 @@ panel.show()  # or use _show_panel from scivianna.notebook_tools
 | `src/scivianna/data/data_graph.py` | DataGraph + Link: graph of 2D nodes with directed links |
 | `src/scivianna/plotter_graph/generic_plotter.py` | PlotterGraph abstract interface |
 | `src/scivianna/plotter_graph/reactflow_plotter.py` | ReactFlow graph renderer (scivianna-graph) |
+| `src/scivianna/display.py` | show, serve and open_window functions, also available as panel methods |
 | `src/scivianna/enums.py` | GeometryType, VisualizationMode, UpdateEvent, PanelType |
 | `src/scivianna/constants.py` | Global string constants |
